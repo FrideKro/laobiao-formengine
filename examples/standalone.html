@@ -6,147 +6,645 @@
   <title>FormEngine 独立引用 Demo</title>
   <link rel="stylesheet" href="../dist/form-engine.css">
   <style>
-    body { font-family: system-ui, sans-serif; margin: 20px; background: var(--background); color: var(--foreground); }
-    h1 { font-size: 1.25rem; margin-bottom: 16px; }
-    .demo-layout { display: flex; gap: 20px; }
-    .demo-left { flex: 1; }
-    .demo-right { flex: 1; }
-    textarea { width: 100%; height: 200px; font-family: monospace; font-size: 13px; padding: 8px; border: 1px solid var(--border); background: var(--background); color: var(--foreground); }
-    #form-container { border: 1px solid var(--border); padding: 16px; min-height: 300px; }
-    .btn { padding: 6px 16px; border: 1px solid var(--border); background: var(--secondary); color: var(--secondary-foreground); cursor: pointer; font-size: 13px; margin-right: 8px; margin-top: 8px; }
-    .btn:hover { background: var(--accent); }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--background);
+      color: var(--foreground);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      border-bottom: 1px solid var(--border);
+      background: var(--background);
+      backdrop-filter: blur(8px);
+    }
+    .header-inner {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 0 16px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .header-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted-foreground);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 2px 8px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--background);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      font-family: inherit;
+    }
+    .btn:hover {
+      background: var(--accent);
+      color: var(--accent-foreground);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: transparent;
+    }
+    .btn-primary:hover {
+      opacity: 0.9;
+    }
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    /* Main */
+    .main {
+      flex: 1;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 24px 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    @media (min-width: 1024px) {
+      .grid { grid-template-columns: 4fr 8fr; }
+    }
+    @media (min-width: 1280px) {
+      .grid { grid-template-columns: 3fr 9fr; }
+    }
+
+    /* Card */
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      overflow: hidden;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--muted);
+    }
+    .card-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .dot-violet { background: #8b5cf6; }
+    .dot-emerald { background: #10b981; }
+    .dot-amber { background: #f59e0b; }
+    .dot-sky { background: #0ea5e9; }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--muted-foreground);
+      margin-left: auto;
+    }
+    .card-body {
+      padding: 12px;
+    }
+
+    /* Template list */
+    .template-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .template-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 12px;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--background);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+    .template-btn:hover {
+      background: var(--accent);
+      color: var(--accent-foreground);
+    }
+    .template-hint {
+      font-size: 12px;
+      color: var(--muted-foreground);
+      padding-top: 4px;
+    }
+
+    /* Textarea */
+    .fe-textarea {
+      width: 100%;
+      padding: 12px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      line-height: 1.6;
+      background: var(--background);
+      color: var(--foreground);
+      border: none;
+      resize: none;
+      outline: none;
+    }
+
+    /* Sidebar spacing */
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 96px 16px;
+      color: var(--muted-foreground);
+    }
+    .empty-state svg { opacity: 0.4; margin-bottom: 16px; }
+    .empty-state p:first-of-type { font-size: 14px; font-weight: 500; }
+    .empty-state p:last-of-type { font-size: 12px; margin-top: 4px; }
+
+    /* Error box */
+    .error-box {
+      border: 1px solid rgba(239,68,68,0.5);
+      background: rgba(239,68,68,0.05);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .error-box-inner {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 12px 16px;
+    }
+    .error-box svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--destructive);
+    }
+    .error-box span {
+      font-size: 14px;
+      color: var(--destructive);
+    }
+
+    /* Validation errors */
+    .validation-box {
+      border: 1px solid rgba(239,68,68,0.5);
+      background: rgba(239,68,68,0.05);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .validation-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(239,68,68,0.2);
+    }
+    .validation-header svg { color: var(--destructive); }
+    .validation-header span { font-size: 14px; font-weight: 600; color: var(--destructive); }
+    .validation-list {
+      max-height: 192px;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .validation-item {
+      font-size: 12px;
+      color: rgba(239,68,68,0.9);
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .validation-item .bullet { flex-shrink: 0; margin-top: 2px; }
+    .validation-item .label { font-weight: 500; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.visible { opacity: 1; }
   </style>
 </head>
 <body>
-  <h1>FormEngine 独立引用 Demo</h1>
 
-  <div class="template-selector" style="margin-bottom: 16px;">
-    <label>合同模板：</label>
-    <select id="template-select">
-      <option value="">加载中...</option>
-    </select>
-    <button type="button" class="btn" id="btn-load-template">加载模板</button>
-  </div>
-
-  <div class="demo-layout">
-    <div class="demo-left">
-      <label>Schema JSON：</label>
-      <textarea id="schema-input">{
-  "docTitle": "示例表单",
-  "sections": [
-    {
-      "key": "basic",
-      "title": "基本信息",
-      "layout": 2,
-      "fields": [
-        { "key": "name", "type": "string", "label": "姓名", "required": true, "placeholder": "请输入姓名" },
-        { "key": "phone", "type": "string", "label": "电话", "placeholder": "请输入联系电话" },
-        { "key": "date", "type": "date", "label": "日期" },
-        { "key": "amount", "type": "number", "label": "金额", "placeholder": "请输入金额" },
-        { "key": "currency", "type": "number", "label": "大写金额", "computedFrom": "amount", "readonly": true },
-        { "key": "status", "type": "select", "label": "状态", "options": [
-          { "label": "待审批", "value": "pending" },
-          { "label": "已通过", "value": "approved" },
-          { "label": "已拒绝", "value": "rejected" }
-        ]},
-        { "key": "remark", "type": "textarea", "label": "备注", "placeholder": "请输入备注信息", "layout": 2 }
-      ]
-    }
-  ]
-}</textarea>
-
-      <label style="margin-top:12px;display:block;">输出 JSON：</label>
-      <textarea id="form-output" readonly></textarea>
-
-      <div>
-        <button type="button" class="btn" id="btn-load">加载 Schema</button>
-        <button type="button" class="btn" id="btn-validate">校验</button>
-        <button type="button" class="btn" id="btn-collect">收集数据</button>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <div class="header-logo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="文档图标">
+            <title>文档图标</title>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </div>
+        <h1 class="header-title">OA 动态表单引擎</h1>
+        <span class="header-badge">JSON Schema Driven</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="btn" id="btn-reset">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="重置">
+            <title>重置</title>
+            <polyline points="1 4 1 10 7 10"/>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+          </svg>
+          重置
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-submit" style="display:none">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="提交">
+            <title>提交</title>
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          提交校验
+        </button>
       </div>
     </div>
+  </header>
 
-    <div class="demo-right">
-      <label>表单渲染区域：</label>
-      <div id="form-container"></div>
-    </div>
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="提示">
+      <title>提示</title>
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <span id="toast-text"></span>
   </div>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="grid">
+      <!-- Left Panel - Schema & Output -->
+      <aside class="sidebar">
+        <!-- Template Selector -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-left">
+              <span class="dot dot-violet"></span>
+              <span class="card-title">合同模板</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="template-list" id="template-list">
+              <p style="font-size:12px;color:var(--muted-foreground,#737373)">加载中...</p>
+            </div>
+            <p class="template-hint">选择模板后表单将自动渲染</p>
+          </div>
+        </div>
+
+        <!-- Schema Panel -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-left">
+              <span class="dot dot-emerald"></span>
+              <span class="card-title">Schema 定义</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px">
+              <button type="button" class="btn btn-sm" id="btn-format" title="格式化 JSON">格式化</button>
+              <button type="button" class="btn btn-sm" id="btn-apply" title="应用 Schema" style="color:var(--primary,#171717);font-weight:500">应用</button>
+            </div>
+          </div>
+          <textarea class="fe-textarea" id="schema-input" style="height:320px" spellcheck="false"
+            placeholder="请粘贴合同模板 JSON，或从上方选择模板加载..."></textarea>
+        </div>
+
+        <!-- Output Panel -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-left">
+              <span class="dot dot-amber"></span>
+              <span class="card-title">表单数据输出</span>
+            </div>
+            <button type="button" class="btn btn-sm" id="btn-copy" title="复制 JSON">复制</button>
+          </div>
+          <textarea class="fe-textarea" id="form-output" style="height:260px" readonly spellcheck="false"
+            placeholder="填写表单后数据将实时显示在此..."></textarea>
+        </div>
+
+        <!-- Schema Error -->
+        <div class="error-box" id="schema-error" style="display:none">
+          <div class="error-box-inner">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="错误">
+              <title>错误</title>
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span id="schema-error-text"></span>
+          </div>
+        </div>
+
+        <!-- Validation Errors -->
+        <div class="validation-box" id="validation-errors" style="display:none">
+          <div class="validation-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="校验错误">
+              <title>校验错误</title>
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span id="validation-count">校验未通过</span>
+          </div>
+          <div class="validation-list" id="validation-list"></div>
+        </div>
+      </aside>
+
+      <!-- Right Panel - Dynamic Form -->
+      <section>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-left">
+              <span class="dot dot-sky"></span>
+              <span class="card-title">表单预览</span>
+              <span class="card-subtitle">实时编辑 · 自动采集</span>
+            </div>
+          </div>
+          <!-- Empty state -->
+          <div id="form-empty" class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="文档图标">
+              <title>文档图标</title>
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+              <polyline points="10 9 9 9 8 9"/>
+            </svg>
+            <p>请选择合同模板</p>
+            <p>从左侧选择一个模板，或手动粘贴 Schema JSON 后点击「应用」</p>
+          </div>
+          <!-- Form container -->
+          <div id="form-container" class="card-body" style="display:none"></div>
+        </div>
+      </section>
+    </div>
+  </main>
 
   <script type="module">
     import { FormEngine } from '../dist/index.js';
 
+    // ===== DOM References =====
     const schemaInput = document.getElementById('schema-input');
     const formOutput = document.getElementById('form-output');
     const formContainer = document.getElementById('form-container');
+    const formEmpty = document.getElementById('form-empty');
+    const templateList = document.getElementById('template-list');
+    const schemaError = document.getElementById('schema-error');
+    const schemaErrorText = document.getElementById('schema-error-text');
+    const validationErrors = document.getElementById('validation-errors');
+    const validationCount = document.getElementById('validation-count');
+    const validationList = document.getElementById('validation-list');
+    const btnSubmit = document.getElementById('btn-submit');
+    const toast = document.getElementById('toast');
+    const toastText = document.getElementById('toast-text');
 
-    const engine = new FormEngine({
-      schemaEl: schemaInput,
-      formEl: formContainer,
-      outputEl: formOutput,
-    });
+    let engine = null;
+    let schemaLoaded = false;
+    let toastTimer = null;
 
-    engine.init();
+    // ===== Toast =====
+    function showToast(message) {
+      toastText.textContent = message;
+      toast.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('visible'), 3000);
+    }
 
-    // 加载合同模板
-    const templateSelect = document.getElementById('template-select');
-    const btnLoadTemplate = document.getElementById('btn-load-template');
+    // ===== Error Helpers =====
+    function showSchemaError(msg) {
+      schemaErrorText.textContent = msg;
+      schemaError.style.display = '';
+    }
+    function hideSchemaError() {
+      schemaError.style.display = 'none';
+    }
+    function showValidationErrors(errors) {
+      if (errors.length === 0) {
+        validationErrors.style.display = 'none';
+        return;
+      }
+      validationCount.textContent = `校验未通过 (${errors.length} 项)`;
+      validationList.innerHTML = errors.map(err =>
+        `<div class="validation-item"><span class="bullet">•</span><span><span class="label">${err.label}</span> — ${err.message}</span></div>`
+      ).join('');
+      validationErrors.style.display = '';
+    }
+    function hideValidationErrors() {
+      validationErrors.style.display = 'none';
+    }
 
-    // 从 index.json 动态加载模板列表
+    // ===== Schema / Engine =====
+    function showForm() {
+      formEmpty.style.display = 'none';
+      formContainer.style.display = '';
+      btnSubmit.style.display = '';
+      schemaLoaded = true;
+    }
+    function hideForm() {
+      formEmpty.style.display = '';
+      formContainer.style.display = 'none';
+      btnSubmit.style.display = 'none';
+      schemaLoaded = false;
+    }
+
+    function loadSchema(schema) {
+      hideSchemaError();
+      hideValidationErrors();
+      formOutput.value = '';
+
+      try {
+        engine = new FormEngine({
+          schemaEl: schemaInput,
+          formEl: formContainer,
+          outputEl: formOutput,
+        });
+        engine.loadSchema(schema);
+        showForm();
+      } catch (e) {
+        const msg = e.message || '未知错误';
+        showSchemaError(`Schema 解析失败：${msg}。请联系管理员处理。`);
+        hideForm();
+      }
+    }
+
+    // ===== Template Selector =====
     fetch('../public/schemas/index.json')
       .then(res => res.json())
       .then(data => {
         const list = data.contract_schemas ?? [];
-        templateSelect.innerHTML = '<option value="">-- 请选择模板 --</option>';
-        list.forEach(tpl => {
-          const opt = document.createElement('option');
-          opt.value = tpl.file;
-          opt.textContent = tpl.name;
-          templateSelect.appendChild(opt);
-        });
+        if (list.length === 0) {
+          templateList.innerHTML = '<p style="font-size:12px;color:var(--muted-foreground,#737373)">暂无模板</p>';
+          return;
+        }
+        templateList.innerHTML = list.map(tpl =>
+          `<button type="button" class="template-btn" data-file="${tpl.file}">${tpl.name}</button>`
+        ).join('');
       })
       .catch(() => {
-        templateSelect.innerHTML = '<option value="">加载失败</option>';
+        templateList.innerHTML = '<p style="font-size:12px;color:var(--muted-foreground,#737373)">无法加载模板列表</p>';
       });
 
-    btnLoadTemplate.addEventListener('click', async () => {
-      const templateFile = templateSelect.value;
-      if (!templateFile) {
-        alert('请先选择一个合同模板');
+    templateList.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.template-btn');
+      if (!btn) return;
+
+      const file = btn.dataset.file;
+      hideSchemaError();
+      hideValidationErrors();
+      engine = null;
+      formOutput.value = '';
+
+      try {
+        const res = await fetch(`../public/schemas/${file}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const schema = await res.json();
+        schemaInput.value = JSON.stringify(schema, null, 2);
+        loadSchema(schema);
+      } catch (e) {
+        const msg = e.message || '未知错误';
+        showSchemaError(`模板加载失败：${msg}。请联系管理员处理。`);
+        hideForm();
+      }
+    });
+
+    // ===== Apply Schema =====
+    document.getElementById('btn-apply').addEventListener('click', () => {
+      hideSchemaError();
+      hideValidationErrors();
+      engine = null;
+      formOutput.value = '';
+
+      const raw = schemaInput.value.trim();
+      if (!raw) {
+        showSchemaError('Schema 内容为空。请粘贴合同模板 JSON 后点击「应用」。');
+        hideForm();
         return;
       }
-
       try {
-        const response = await fetch(`../public/schemas/${templateFile}`);
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        const schema = await response.json();
-        schemaInput.value = JSON.stringify(schema, null, 2);
-        engine.loadSchema(schema);
-      } catch (e) {
-        alert(`加载模板失败：${e.message}`);
+        const schema = JSON.parse(raw);
+        loadSchema(schema);
+      } catch {
+        showSchemaError('Schema JSON 格式不正确，无法解析。请联系管理员确认模板内容。');
+        hideForm();
       }
     });
 
-    document.getElementById('btn-load').addEventListener('click', () => {
-      try {
-        const schema = JSON.parse(schemaInput.value);
-        engine.loadSchema(schema);
-      } catch (e) {
-        alert(`JSON 解析错误：${e.message}`);
+    // ===== Format Schema =====
+    document.getElementById('btn-format').addEventListener('click', () => {
+      if (engine) {
+        engine.formatSchema();
       }
     });
 
-    document.getElementById('btn-validate').addEventListener('click', async () => {
+    // ===== Submit / Validate =====
+    document.getElementById('btn-submit').addEventListener('click', async () => {
+      if (!engine) return;
       const result = await engine.asyncValidate();
+      showValidationErrors(result.errors);
       if (result.valid) {
-        alert('校验通过');
-      } else {
-        alert(`校验失败：\n${result.errors.map(e => e.message).join('\n')}`);
+        showToast('校验通过，表单数据已就绪！');
       }
     });
 
-    document.getElementById('btn-collect').addEventListener('click', () => {
-      engine.collectAndOutput();
+    // ===== Reset =====
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      hideSchemaError();
+      hideValidationErrors();
+      hideForm();
+      engine = null;
+      schemaInput.value = '';
+      formOutput.value = '';
+    });
+
+    // ===== Copy Output =====
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      if (formOutput.value) {
+        await navigator.clipboard.writeText(formOutput.value);
+        showToast('已复制到剪贴板');
+      }
     });
   </script>
 </body>
