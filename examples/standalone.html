@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FormEngine 独立引用 Demo</title>
+  <link rel="stylesheet" href="../dist/form-engine.css">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 20px; background: var(--background); color: var(--foreground); }
+    h1 { font-size: 1.25rem; margin-bottom: 16px; }
+    .demo-layout { display: flex; gap: 20px; }
+    .demo-left { flex: 1; }
+    .demo-right { flex: 1; }
+    textarea { width: 100%; height: 200px; font-family: monospace; font-size: 13px; padding: 8px; border: 1px solid var(--border); background: var(--background); color: var(--foreground); }
+    #form-container { border: 1px solid var(--border); padding: 16px; min-height: 300px; }
+    .btn { padding: 6px 16px; border: 1px solid var(--border); background: var(--secondary); color: var(--secondary-foreground); cursor: pointer; font-size: 13px; margin-right: 8px; margin-top: 8px; }
+    .btn:hover { background: var(--accent); }
+  </style>
+</head>
+<body>
+  <h1>FormEngine 独立引用 Demo</h1>
+
+  <div class="demo-layout">
+    <div class="demo-left">
+      <label>Schema JSON：</label>
+      <textarea id="schema-input">{
+  "docTitle": "示例表单",
+  "sections": [
+    {
+      "key": "basic",
+      "title": "基本信息",
+      "layout": 2,
+      "fields": [
+        { "key": "name", "type": "string", "label": "姓名", "required": true, "placeholder": "请输入姓名" },
+        { "key": "phone", "type": "string", "label": "电话", "placeholder": "请输入联系电话" },
+        { "key": "date", "type": "date", "label": "日期" },
+        { "key": "amount", "type": "number", "label": "金额", "placeholder": "请输入金额" },
+        { "key": "currency", "type": "number", "label": "大写金额", "computedFrom": "amount", "readonly": true },
+        { "key": "status", "type": "select", "label": "状态", "options": [
+          { "label": "待审批", "value": "pending" },
+          { "label": "已通过", "value": "approved" },
+          { "label": "已拒绝", "value": "rejected" }
+        ]},
+        { "key": "remark", "type": "textarea", "label": "备注", "placeholder": "请输入备注信息", "layout": 2 }
+      ]
+    }
+  ]
+}</textarea>
+
+      <label style="margin-top:12px;display:block;">输出 JSON：</label>
+      <textarea id="form-output" readonly></textarea>
+
+      <div>
+        <button type="button" class="btn" id="btn-load">加载 Schema</button>
+        <button type="button" class="btn" id="btn-validate">校验</button>
+        <button type="button" class="btn" id="btn-collect">收集数据</button>
+      </div>
+    </div>
+
+    <div class="demo-right">
+      <label>表单渲染区域：</label>
+      <div id="form-container"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { FormEngine } from '../dist/index.js';
+
+    const schemaInput = document.getElementById('schema-input');
+    const formOutput = document.getElementById('form-output');
+    const formContainer = document.getElementById('form-container');
+
+    const engine = new FormEngine({
+      schemaEl: schemaInput,
+      formEl: formContainer,
+      outputEl: formOutput,
+    });
+
+    engine.init();
+
+    document.getElementById('btn-load').addEventListener('click', () => {
+      try {
+        const schema = JSON.parse(schemaInput.value);
+        engine.loadSchema(schema);
+      } catch (e) {
+        alert(`JSON 解析错误：${e.message}`);
+      }
+    });
+
+    document.getElementById('btn-validate').addEventListener('click', async () => {
+      const result = await engine.asyncValidate();
+      if (result.valid) {
+        alert('校验通过');
+      } else {
+        alert(`校验失败：\n${result.errors.map(e => e.message).join('\n')}`);
+      }
+    });
+
+    document.getElementById('btn-collect').addEventListener('click', () => {
+      engine.collectAndOutput();
+    });
+  </script>
+</body>
+</html>

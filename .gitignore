@@ -1,0 +1,29 @@
+# dependencies
+node_modules
+
+# next.js
+/.next/
+/out/
+
+# build artifacts
+/dist/
+
+# IDE
+.vscode/
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+*.log
+
+# env files
+.env*
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# claude
+.claude
