@@ -1,0 +1,259 @@
+{
+  "docType": "elevator_maintenance_contract",
+  "docTitle": "商业电梯维保合同",
+  "sections": [
+    {
+      "key": "contractBasic",
+      "title": "合同基本信息",
+      "layout": 2,
+      "fields": [
+        {
+          "key": "contractNo",
+          "type": "string",
+          "label": "合同编号",
+          "required": true,
+          "placeholder": "自动生成或手动输入"
+        },
+        { "key": "contractDate", "type": "date", "label": "签订日期", "required": true },
+        {
+          "key": "contractType",
+          "type": "select",
+          "label": "合同类型",
+          "required": true,
+          "options": [
+            { "label": "全包维保", "value": "full" },
+            { "label": "半包维保", "value": "half" },
+            { "label": "清包维保", "value": "basic" }
+          ]
+        },
+        { "key": "validStart", "type": "date", "label": "合同起始日期", "required": true },
+        { "key": "validEnd", "type": "date", "label": "合同终止日期", "required": true, "validAfter": "validStart" }
+      ]
+    },
+    {
+      "key": "partyA",
+      "title": "甲方（委托方）信息",
+      "layout": 2,
+      "fields": [
+        { "key": "partyAName", "type": "string", "label": "单位名称", "required": true, "layout": 2 },
+        { "key": "partyAAddress", "type": "string", "label": "地址", "layout": 2 },
+        { "key": "partyAContact", "type": "string", "label": "联系人", "required": true },
+        { "key": "partyAPhone", "type": "string", "label": "联系电话", "required": true },
+        { "key": "partyAEmail", "type": "string", "label": "电子邮箱" }
+      ]
+    },
+    {
+      "key": "partyB",
+      "title": "乙方（维保方）信息",
+      "layout": 2,
+      "fields": [
+        { "key": "partyBName", "type": "string", "label": "单位名称", "required": true, "layout": 2 },
+        { "key": "partyBAddress", "type": "string", "label": "地址", "layout": 2 },
+        { "key": "partyBContact", "type": "string", "label": "联系人", "required": true },
+        { "key": "partyBPhone", "type": "string", "label": "联系电话", "required": true },
+        { "key": "partyBCertNo", "type": "string", "label": "维保资质编号", "required": true },
+        { "key": "partyBCertExpiry", "type": "date", "label": "资质有效期", "required": true }
+      ]
+    },
+    {
+      "key": "elevatorInfo",
+      "title": "电梯信息",
+      "type": "table",
+      "columns": [
+        { "key": "elevatorNo", "type": "string", "label": "电梯注册编号", "required": true },
+        { "key": "brand", "type": "string", "label": "品牌", "required": true },
+        { "key": "model", "type": "string", "label": "型号" },
+        { "key": "location", "type": "string", "label": "安装位置", "required": true },
+        { "key": "floors", "type": "number", "label": "层站数", "min": 2 },
+        {
+          "key": "elevatorType",
+          "type": "select",
+          "label": "电梯类型",
+          "options": [
+            { "label": "乘客电梯", "value": "passenger" },
+            { "label": "载货电梯", "value": "freight" },
+            { "label": "自动扶梯", "value": "escalator" },
+            { "label": "自动人行道", "value": "walkway" },
+            { "label": "医用电梯", "value": "medical" }
+          ]
+        },
+        { "key": "lastInspection", "type": "date", "label": "上次年检日期" },
+        { "key": "nextInspection", "type": "date", "label": "下次年检日期" }
+      ],
+      "minRows": 1,
+      "maxRows": 50
+    },
+    {
+      "key": "serviceTerms",
+      "title": "维保服务条款",
+      "layout": 2,
+      "fields": [
+        {
+          "key": "maintenanceCycle",
+          "type": "select",
+          "label": "维保周期",
+          "required": true,
+          "options": [
+            { "label": "每月2次", "value": "twice_monthly" },
+            { "label": "每月1次", "value": "monthly" },
+            { "label": "每季度1次", "value": "quarterly" }
+          ]
+        },
+        {
+          "key": "responseTime",
+          "type": "number",
+          "label": "故障响应时间（小时）",
+          "required": true,
+          "min": 1,
+          "max": 72
+        },
+        { "key": "arrivalTime", "type": "number", "label": "到场时间（小时）", "required": true, "min": 1, "max": 48 },
+        {
+          "key": "serviceHours",
+          "type": "string",
+          "label": "服务时段",
+          "placeholder": "如：7×24小时 / 工作日 8:00-18:00"
+        },
+        {
+          "key": "serviceScope",
+          "type": "checkbox",
+          "label": "服务范围",
+          "options": [
+            { "label": "日常巡检保养", "value": "inspection" },
+            { "label": "故障排除维修", "value": "repair" },
+            { "label": "应急救援", "value": "rescue" },
+            { "label": "年检配合", "value": "annual_check" },
+            { "label": "零部件更换", "value": "parts" },
+            { "label": "润滑清洁", "value": "lubrication" }
+          ]
+        },
+        {
+          "key": "excludedParts",
+          "type": "textarea",
+          "label": "不含零配件清单",
+          "layout": 2,
+          "placeholder": "全包维保时填写不包含的零配件"
+        }
+      ]
+    },
+    {
+      "key": "fees",
+      "title": "费用信息",
+      "layout": 2,
+      "fields": [
+        { "key": "annualFee", "type": "number", "label": "年维保费（元）", "required": true, "precision": 2, "min": 0 },
+        {
+          "key": "totalFee",
+          "type": "number",
+          "label": "合同总金额（元）",
+          "computedFrom": "annualFee * ((validEnd - validStart) / 365)",
+          "readonly": true,
+          "precision": 2
+        },
+        {
+          "key": "totalFeeChinese",
+          "type": "string",
+          "label": "大写金额",
+          "computedFrom": "UPPER_YUAN(totalFee)",
+          "readonly": true,
+          "layout": 2
+        },
+        {
+          "key": "paymentMethod",
+          "type": "select",
+          "label": "付款方式",
+          "required": true,
+          "options": [
+            { "label": "年付", "value": "yearly" },
+            { "label": "半年付", "value": "semi_yearly" },
+            { "label": "季付", "value": "quarterly" },
+            { "label": "月付", "value": "monthly" }
+          ]
+        },
+        {
+          "key": "paymentDay",
+          "type": "number",
+          "label": "每期付款日",
+          "min": 1,
+          "max": 28,
+          "placeholder": "每月几号前付款"
+        },
+        {
+          "key": "invoiceType",
+          "type": "select",
+          "label": "发票类型",
+          "options": [
+            { "label": "增值税专用发票", "value": "special" },
+            { "label": "增值税普通发票", "value": "normal" }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "penalty",
+      "title": "违约责任",
+      "layout": 2,
+      "fields": [
+        {
+          "key": "latePenaltyRate",
+          "type": "number",
+          "label": "逾期付款违约金比例（%/天）",
+          "precision": 2,
+          "defaultValue": 0.05
+        },
+        { "key": "servicePenalty", "type": "number", "label": "未及时响应违约金（元/次）", "precision": 2 },
+        { "key": "maxPenalty", "type": "number", "label": "违约金上限（元）", "precision": 2 }
+      ]
+    },
+    {
+      "key": "other",
+      "title": "其他条款",
+      "layout": 2,
+      "fields": [
+        {
+          "key": "disputeResolution",
+          "type": "select",
+          "label": "争议解决方式",
+          "options": [
+            { "label": "协商解决", "value": "negotiation" },
+            { "label": "仲裁", "value": "arbitration" },
+            { "label": "诉讼", "value": "litigation" }
+          ]
+        },
+        { "key": "disputeLocation", "type": "string", "label": "仲裁/诉讼地点" },
+        { "key": "autoRenew", "type": "boolean", "label": "到期自动续约" },
+        {
+          "key": "renewNoticeDays",
+          "type": "number",
+          "label": "不续约提前通知天数",
+          "min": 15,
+          "max": 90,
+          "defaultValue": 30
+        },
+        { "key": "attachment", "type": "file", "label": "附件（资质证书等）" },
+        { "key": "remarks", "type": "textarea", "label": "备注", "layout": 2 }
+      ]
+    },
+    {
+      "key": "signatures",
+      "title": "签章",
+      "layout": 2,
+      "fields": [
+        { "key": "partyASigner", "type": "string", "label": "甲方签章人" },
+        { "key": "partyASignDate", "type": "date", "label": "甲方签章日期" },
+        { "key": "partyBSigner", "type": "string", "label": "乙方签章人" },
+        { "key": "partyBSignDate", "type": "date", "label": "乙方签章日期" }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "when": { "field": "contractType", "op": "==", "value": "full" },
+      "show": ["excludedParts"]
+    },
+    {
+      "when": { "field": "contractType", "op": "!=", "value": "full" },
+      "hide": ["excludedParts"]
+    }
+  ]
+}

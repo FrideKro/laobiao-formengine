@@ -1,0 +1,12 @@
+{
+  "contract_schemas": [
+    {
+      "name": "商业电梯维保合同",
+      "file": "elevator-maintenance-contract.json"
+    },
+    {
+      "name": "商业消防系统维保合同",
+      "file": "fire-maintenance-contract.json"
+    }
+  ]
+}

@@ -20,6 +20,14 @@
 <body>
   <h1>FormEngine 独立引用 Demo</h1>
 
+  <div class="template-selector" style="margin-bottom: 16px;">
+    <label>合同模板：</label>
+    <select id="template-select">
+      <option value="">加载中...</option>
+    </select>
+    <button type="button" class="btn" id="btn-load-template">加载模板</button>
+  </div>
+
   <div class="demo-layout">
     <div class="demo-left">
       <label>Schema JSON：</label>
@@ -77,6 +85,47 @@
     });
 
     engine.init();
+
+    // 加载合同模板
+    const templateSelect = document.getElementById('template-select');
+    const btnLoadTemplate = document.getElementById('btn-load-template');
+
+    // 从 index.json 动态加载模板列表
+    fetch('../public/schemas/index.json')
+      .then(res => res.json())
+      .then(data => {
+        const list = data.contract_schemas ?? [];
+        templateSelect.innerHTML = '<option value="">-- 请选择模板 --</option>';
+        list.forEach(tpl => {
+          const opt = document.createElement('option');
+          opt.value = tpl.file;
+          opt.textContent = tpl.name;
+          templateSelect.appendChild(opt);
+        });
+      })
+      .catch(() => {
+        templateSelect.innerHTML = '<option value="">加载失败</option>';
+      });
+
+    btnLoadTemplate.addEventListener('click', async () => {
+      const templateFile = templateSelect.value;
+      if (!templateFile) {
+        alert('请先选择一个合同模板');
+        return;
+      }
+
+      try {
+        const response = await fetch(`../public/schemas/${templateFile}`);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        const schema = await response.json();
+        schemaInput.value = JSON.stringify(schema, null, 2);
+        engine.loadSchema(schema);
+      } catch (e) {
+        alert(`加载模板失败：${e.message}`);
+      }
+    });
 
     document.getElementById('btn-load').addEventListener('click', () => {
       try {
