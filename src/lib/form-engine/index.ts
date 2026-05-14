@@ -7,6 +7,26 @@
 // Types
 // ============================================================
 
+/** 表格行数据类型 */
+export type TableRow = Record<string, FieldValue>;
+
+/** 表单数据对象 - 使用接口避免循环引用 */
+export interface FormData {
+	[key: string]: FieldValue;
+}
+
+/** 表单字段值的联合类型 */
+export type FieldValue =
+	| string
+	| number
+	| boolean
+	| string[]
+	| number[]
+	| TableRow[]
+	| FormData
+	| null
+	| undefined;
+
 export interface Schema {
 	docType?: string;
 	docTitle?: string;
@@ -36,7 +56,7 @@ export interface FieldDef {
 	required?: boolean;
 	layout?: number; // 跨几列（覆盖 section layout）
 	columns?: number; // type='object' 时子字段的 grid 列数，默认 2
-	defaultValue?: any;
+	defaultValue?: FieldValue;
 	readonly?: boolean;
 	disabled?: boolean;
 	options?: OptionDef[];
@@ -70,7 +90,7 @@ export interface ColumnDef {
 	minLength?: number;
 	maxLength?: number;
 	placeholder?: string;
-	defaultValue?: any;
+	defaultValue?: FieldValue;
 }
 
 export interface OptionDef {
@@ -90,7 +110,7 @@ export interface RuleDef {
 	when: {
 		field: string;
 		op: "==" | "!=" | ">" | "<" | ">=" | "<=" | "in";
-		value: any;
+		value: FieldValue;
 	};
 	show?: string[]; // 显示的字段/section key
 	hide?: string[];
@@ -137,13 +157,13 @@ export interface HookContext {
 	/** 当前变更的字段 key */
 	fieldKey: string;
 	/** 当前变更的字段值 */
-	value: any;
+	value: FieldValue;
 	/** 全量表单数据快照（只读） */
-	formData: Record<string, any>;
+	formData: FormData;
 	/** 设置指定字段的值（触发重算和输出） */
-	setFieldValue(key: string, value: any): void;
+	setFieldValue(key: string, value: FieldValue): void;
 	/** 获取指定字段的当前值 */
-	getFieldValue(key: string): any;
+	getFieldValue(key: string): FieldValue;
 	/** 设置字段禁用状态 */
 	setFieldDisabled(key: string, disabled: boolean): void;
 	/** 设置字段可见性 */
@@ -164,8 +184,8 @@ export interface FormEngineHooks {
 	onChange?: Record<
 		string,
 		(
-			value: any,
-			formData: Record<string, any>,
+			value: FieldValue,
+			formData: FormData,
 			ctx: HookContext,
 		) => void | Promise<void>
 	>;
@@ -177,7 +197,7 @@ export interface FormEngineHooks {
 	 */
 	loadOptions?: Record<
 		string,
-		(formData: Record<string, any>) => Promise<OptionDef[]> | OptionDef[]
+		(formData: FormData) => Promise<OptionDef[]> | OptionDef[]
 	>;
 
 	/**
@@ -188,8 +208,8 @@ export interface FormEngineHooks {
 	validate?: Record<
 		string,
 		(
-			value: any,
-			formData: Record<string, any>,
+			value: FieldValue,
+			formData: FormData,
 		) => string | null | Promise<string | null>
 	>;
 
@@ -197,9 +217,7 @@ export interface FormEngineHooks {
 	 * 提交前钩子
 	 * 返回错误消息字符串可阻止提交，返回 null/undefined 允许提交
 	 */
-	beforeSubmit?: (
-		formData: Record<string, any>,
-	) => string | null | Promise<string | null>;
+	beforeSubmit?: (formData: FormData) => string | null | Promise<string | null>;
 }
 
 /** FormEngine 构造参数 */
@@ -218,7 +236,7 @@ export interface FormEngineOptions {
 /** 数字转中文大写金额 */
 export function numberToChineseYuan(num: number): string {
 	if (num === 0) return "零元整";
-	if (isNaN(num)) return "";
+	if (Number.isNaN(num)) return "";
 
 	const isNegative = num < 0;
 	const absNum = Math.abs(num);
@@ -275,24 +293,30 @@ export function numberToChineseYuan(num: number): string {
 			result += "零";
 		}
 		if (jiao > 0) {
-			result += digits[jiao] + "角";
+			result += `${digits[jiao]}角`;
 		}
 		if (fen > 0) {
-			result += digits[fen] + "分";
+			result += `${digits[fen]}分`;
 		}
 	}
 
 	// 负数添加"负"前缀
 	if (isNegative) {
-		result = "负" + result;
+		result = `负${result}`;
 	}
 
 	return result;
 }
 
 /** 安全获取嵌套属性 */
-function getNestedValue(obj: Record<string, any>, path: string): any {
-	return path.split(".").reduce((acc, key) => acc?.[key], obj);
+function getNestedValue(obj: FormData, path: string): FieldValue {
+	return path.split(".").reduce((acc: FieldValue, key) => {
+		if (acc === null || acc === undefined) return undefined;
+		if (typeof acc === "object" && !Array.isArray(acc)) {
+			return (acc as Record<string, FieldValue>)[key];
+		}
+		return undefined;
+	}, obj as FieldValue);
 }
 
 // ============================================================
@@ -304,7 +328,7 @@ function getNestedValue(obj: Record<string, any>, path: string): any {
  * 支持: 数字字面量、字段引用(变量名)、四则运算 + - * /、括号
  * 示例: "totalAmountWithTax / (1 + partyATaxRate / 100)"
  */
-function evaluateExpression(expr: string, data: Record<string, any>): number {
+function evaluateExpression(expr: string, data: FormData): number {
 	const tokens = tokenize(expr);
 	let pos = 0;
 
@@ -452,7 +476,9 @@ function el<K extends keyof HTMLElementTagNameMap>(
 	const element = document.createElement(tag);
 	if (className) element.className = className;
 	if (attrs) {
-		Object.entries(attrs).forEach(([k, v]) => element.setAttribute(k, v));
+		Object.entries(attrs).forEach(([k, v]) => {
+			element.setAttribute(k, v);
+		});
 	}
 	return element;
 }
@@ -461,7 +487,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
 function createFieldWrapper(
 	field: FieldDef | ColumnDef,
 	span: number,
-	isTable?: boolean,
+	_isTable?: boolean,
 ): { wrapper: HTMLElement; labelEl: HTMLElement; inputContainer: HTMLElement } {
 	const wrapper = el("div", "fe-field");
 	wrapper.setAttribute("data-field-key", field.key);
@@ -490,7 +516,7 @@ function createFieldWrapper(
 /** 渲染文本输入 */
 function renderStringInput(
 	field: FieldDef | ColumnDef,
-	isTable?: boolean,
+	_isTable?: boolean,
 ): HTMLInputElement {
 	const input = el("input", "fe-input") as HTMLInputElement;
 	input.type = "text";
@@ -508,7 +534,7 @@ function renderStringInput(
 /** 渲染数字输入 */
 function renderNumberInput(
 	field: FieldDef | ColumnDef,
-	isTable?: boolean,
+	_isTable?: boolean,
 ): HTMLInputElement {
 	const input = el("input", "fe-input") as HTMLInputElement;
 	input.type = "number";
@@ -517,7 +543,7 @@ function renderNumberInput(
 	if (field.min !== undefined) input.min = String(field.min);
 	if (field.max !== undefined) input.max = String(field.max);
 	if (field.precision !== undefined)
-		input.step = String(Math.pow(10, -field.precision));
+		input.step = String(10 ** -field.precision);
 	else if (field.step !== undefined) input.step = String(field.step);
 	else input.step = "any";
 	if (field.defaultValue !== undefined)
@@ -531,7 +557,7 @@ function renderDateInput(field: FieldDef): HTMLInputElement {
 	const input = el("input", "fe-input fe-date-input") as HTMLInputElement;
 	input.type = field.type === "datetime" ? "datetime-local" : "date";
 	input.name = field.key;
-	if (field.defaultValue) input.value = field.defaultValue;
+	if (field.defaultValue) input.value = String(field.defaultValue);
 	if ("readonly" in field && field.readonly) input.readOnly = true;
 	return input;
 }
@@ -554,7 +580,7 @@ function renderTextarea(field: FieldDef): HTMLTextAreaElement {
 /** 渲染下拉选择 */
 function renderSelect(
 	field: FieldDef | ColumnDef,
-	isTable?: boolean,
+	_isTable?: boolean,
 ): HTMLSelectElement {
 	const select = el("select", "fe-select") as HTMLSelectElement;
 	select.name = field.key;
@@ -590,7 +616,7 @@ function renderRadioGroup(field: FieldDef): HTMLDivElement {
 			input.checked = true;
 		}
 		if (field.readonly) input.disabled = true;
-		const text = document.createTextNode(" " + opt.label);
+		const text = document.createTextNode(` ${opt.label}`);
 		item.appendChild(input);
 		item.appendChild(text);
 		group.appendChild(item);
@@ -603,8 +629,8 @@ function renderCheckboxGroup(field: FieldDef): HTMLDivElement {
 	const group = el("div", "fe-checkbox-group");
 	group.setAttribute("data-field-key", field.key);
 	group.setAttribute("data-field-type", "checkbox");
-	const defaultValues: any[] = Array.isArray(field.defaultValue)
-		? field.defaultValue
+	const defaultValues: (string | number)[] = Array.isArray(field.defaultValue)
+		? (field.defaultValue as (string | number)[])
 		: [];
 	field.options?.forEach((opt) => {
 		const item = el("label", "fe-checkbox-item");
@@ -614,7 +640,7 @@ function renderCheckboxGroup(field: FieldDef): HTMLDivElement {
 		input.value = String(opt.value);
 		if (defaultValues.includes(opt.value)) input.checked = true;
 		if (field.readonly) input.disabled = true;
-		const text = document.createTextNode(" " + opt.label);
+		const text = document.createTextNode(` ${opt.label}`);
 		item.appendChild(input);
 		item.appendChild(text);
 		group.appendChild(item);
@@ -682,7 +708,6 @@ function renderDescription(field: FieldDef): HTMLDivElement {
 
 class TableManager {
 	private section: Section;
-	private container: HTMLElement;
 	private tbody: HTMLTableSectionElement;
 	private summaryRow: HTMLTableRowElement | null = null;
 	private rowCount = 0;
@@ -694,13 +719,12 @@ class TableManager {
 		onRowChange: () => void,
 	) {
 		this.section = section;
-		this.container = container;
 		this.onRowChange = onRowChange;
-		this.tbody = container.querySelector("tbody")!;
+		this.tbody = container.querySelector("tbody") ?? document.createElement("tbody");
 		this.summaryRow = container.querySelector(".fe-table-summary");
 	}
 
-	addRow(data?: Record<string, any>): void {
+	addRow(data?: Record<string, FieldValue>): void {
 		const maxRows = this.section.maxRows ?? 50;
 		if (this.rowCount >= maxRows) return;
 
@@ -795,10 +819,10 @@ class TableManager {
 		this.onRowChange();
 	}
 
-	getRowsData(): Record<string, any>[] {
-		const rows: Record<string, any>[] = [];
+	getRowsData(): Record<string, FieldValue>[] {
+		const rows: Record<string, FieldValue>[] = [];
 		this.tbody.querySelectorAll(".fe-table-row").forEach((tr) => {
-			const row: Record<string, any> = {};
+			const row: Record<string, FieldValue> = {};
 			this.section.columns?.forEach((col) => {
 				const cell = tr.querySelector(`[name="${col.key}"]`);
 				if (!cell) return;
@@ -823,13 +847,13 @@ class TableManager {
 
 		const rows = this.getRowsData();
 		Object.entries(this.section.summary).forEach(([sumKey, config]) => {
-			const td = this.summaryRow!.querySelector(
+			const td = this.summaryRow?.querySelector(
 				`[data-summary-key="${sumKey}"]`,
 			);
 			if (!td) return;
 
 			const total = rows.reduce((acc, row) => {
-				return acc + (parseFloat(row[config.sum]) || 0);
+				return acc + (parseFloat(String(row[config.sum] ?? 0)) || 0);
 			}, 0);
 			const precision = config.precision ?? 2;
 			td.textContent = total.toFixed(precision);
@@ -855,7 +879,7 @@ export class FormEngine {
 	private handleChange: ((e: Event) => void) | null = null;
 	private handleClick: ((e: Event) => void) | null = null;
 	private hooks: FormEngineHooks | null = null;
-	private eventListeners: Map<string, Set<(...args: any[]) => void>> =
+	private eventListeners: Map<string, Set<(...args: unknown[]) => void>> =
 		new Map();
 	private hookRunning = false; // 防止递归触发
 	private pendingFieldChanges: Set<string> = new Set(); // 待处理的字段变更
@@ -1118,7 +1142,7 @@ export class FormEngine {
 		// 合计行
 		if (section.summary) {
 			const summaryRow = el("tr", "fe-table-summary");
-			section.columns?.forEach((col) => {
+			section.columns?.forEach(() => {
 				const td = el("td", "fe-table-summary-cell");
 				td.textContent = "";
 				summaryRow.appendChild(td);
@@ -1131,7 +1155,7 @@ export class FormEngine {
 				if (colIdx >= 0 && summaryRow.children[colIdx]) {
 					const td = summaryRow.children[colIdx] as HTMLElement;
 					td.setAttribute("data-summary-key", sumKey);
-					td.textContent = config.label + ": 0.00";
+					td.textContent = `${config.label}: 0.00`;
 				}
 			});
 			// 操作列
@@ -1338,14 +1362,15 @@ export class FormEngine {
 	/** 创建 HookContext */
 	private createHookContext(
 		fieldKey: string,
-		value: any,
-		formData: Record<string, any>,
+		value: FieldValue,
+		formData: FormData,
 	): HookContext {
 		return {
 			fieldKey,
 			value,
 			formData: { ...formData },
-			setFieldValue: (key: string, val: any) => this.setFieldValue(key, val),
+			setFieldValue: (key: string, val: FieldValue) =>
+				this.setFieldValue(key, val),
 			getFieldValue: (key: string) => this.getFieldValue(key),
 			setFieldDisabled: (key: string, disabled: boolean) =>
 				this.setFieldDisabled(key, disabled),
@@ -1366,7 +1391,9 @@ export class FormEngine {
 		this.schema?.sections?.forEach((section) => {
 			section.fields?.forEach((field) => {
 				all.push(field);
-				field.children?.forEach((child) => all.push(child));
+				field.children?.forEach((child) => {
+					all.push(child);
+				});
 			});
 		});
 		return all;
@@ -1380,7 +1407,7 @@ export class FormEngine {
 
 		computedFields.forEach((field) => {
 			const precision = field.precision ?? 2;
-			const result = evaluateExpression(field.computedFrom!, data);
+			const result = evaluateExpression(field.computedFrom ?? "", data);
 			const rounded = parseFloat(result.toFixed(precision));
 
 			// 回写到 DOM input
@@ -1424,7 +1451,7 @@ export class FormEngine {
 					break;
 				case "in":
 					show = Array.isArray(rule.when.value)
-						? rule.when.value.includes(fieldValue)
+						? (rule.when.value as FieldValue[]).includes(fieldValue)
 						: false;
 					break;
 			}
@@ -1443,8 +1470,8 @@ export class FormEngine {
 
 	// ---- 数据收集 ----
 
-	private collectData(): Record<string, any> {
-		const data: Record<string, any> = {};
+	private collectData(): FormData {
+		const data: FormData = {};
 
 		this.schema?.sections?.forEach((section) => {
 			if (section.type === "table") {
@@ -1458,7 +1485,7 @@ export class FormEngine {
 		// 包含计算字段的值
 		if (this.schema?.calculations) {
 			const enriched = this.runCalculations(data);
-			const computedOutput: Record<string, any> = {};
+			const computedOutput: FormData = {};
 			this.schema.calculations.forEach((calc) => {
 				computedOutput[calc.key] = enriched[calc.key];
 			});
@@ -1470,10 +1497,7 @@ export class FormEngine {
 		return data;
 	}
 
-	private collectSectionFields(
-		section: Section,
-		data: Record<string, any>,
-	): void {
+	private collectSectionFields(section: Section, data: FormData): void {
 		const sectionEl = this.formEl.querySelector(
 			`[data-section-key="${section.key}"]`,
 		);
@@ -1494,7 +1518,7 @@ export class FormEngine {
 	private collectFieldValue(
 		field: FieldDef | ColumnDef,
 		container: Element,
-	): any {
+	): FieldValue {
 		switch (field.type) {
 			case "string":
 			case "date":
@@ -1541,7 +1565,7 @@ export class FormEngine {
 				const input = container.querySelector(
 					`input[type="file"][name="${field.key}"]`,
 				) as HTMLInputElement;
-				if (!input || !input.files) return [];
+				if (!input?.files) return [];
 				return Array.from(input.files).map((f) => f.name);
 			}
 			default:
@@ -1549,8 +1573,8 @@ export class FormEngine {
 		}
 	}
 
-	private collectObjectData(field: FieldDef): Record<string, any> {
-		const obj: Record<string, any> = {};
+	private collectObjectData(field: FieldDef): FormData {
+		const obj: FormData = {};
 		const objWrapper = this.formEl.querySelector(
 			`.fe-object-wrapper[data-field-key="${field.key}"]`,
 		);
@@ -1566,10 +1590,10 @@ export class FormEngine {
 	}
 
 	/** 执行计算并更新计算字段显示 */
-	private runCalculations(data: Record<string, any>): Record<string, any> {
+	private runCalculations(data: FormData): FormData {
 		if (!this.schema?.calculations) return data;
 
-		const computed: Record<string, any> = {};
+		const computed: FormData = {};
 		const enriched = { ...data };
 
 		this.schema.calculations.forEach((calc) => {
@@ -1579,10 +1603,14 @@ export class FormEngine {
 			const sumMatch = expr.match(/^SUM\(([\w.]+)\)$/);
 			if (sumMatch) {
 				const [sectionKey, colKey] = sumMatch[1].split(".");
-				const rows = enriched[sectionKey] as Record<string, any>[] | undefined;
+				const rows = enriched[sectionKey] as
+					| Record<string, FieldValue>[]
+					| undefined;
 				const total =
-					rows?.reduce((acc, row) => acc + (parseFloat(row[colKey]) || 0), 0) ??
-					0;
+					rows?.reduce(
+						(acc, row) => acc + (parseFloat(String(row[colKey])) || 0),
+						0,
+					) ?? 0;
 				const precision = calc.precision ?? 2;
 				const result = parseFloat(total.toFixed(precision));
 				computed[calc.key] = result;
@@ -1593,7 +1621,8 @@ export class FormEngine {
 			const upperMatch = expr.match(/^UPPER_YUAN\(([\w.]+)\)$/);
 			if (upperMatch) {
 				const fieldName = upperMatch[1];
-				const value = parseFloat(getNestedValue(enriched, fieldName)) || 0;
+				const value =
+					parseFloat(String(getNestedValue(enriched, fieldName) ?? 0)) || 0;
 				computed[calc.key] = numberToChineseYuan(value);
 				enriched[calc.key] = computed[calc.key];
 			}
@@ -1616,8 +1645,8 @@ export class FormEngine {
 		const enriched = this.runCalculations(data);
 
 		// 分离计算字段
-		const output: Record<string, any> = {};
-		const computedOutput: Record<string, any> = {};
+		const output: FormData = {};
+		const computedOutput: FormData = {};
 
 		this.schema?.sections?.forEach((section) => {
 			if (section.type === "table") {
@@ -1719,7 +1748,10 @@ export class FormEngine {
 				if (field.validAfter) {
 					const refValue = data[field.validAfter];
 					const refLabel = this.findFieldLabel(field.validAfter);
-					if (refValue && new Date(fieldValue) <= new Date(refValue)) {
+					if (
+						refValue &&
+						new Date(String(fieldValue)) <= new Date(String(refValue))
+					) {
 						errors.push({
 							field: field.key,
 							label,
@@ -1731,7 +1763,10 @@ export class FormEngine {
 				if (field.validBefore) {
 					const refValue = data[field.validBefore];
 					const refLabel = this.findFieldLabel(field.validBefore);
-					if (refValue && new Date(fieldValue) >= new Date(refValue)) {
+					if (
+						refValue &&
+						new Date(String(fieldValue)) >= new Date(String(refValue))
+					) {
 						errors.push({
 							field: field.key,
 							label,
@@ -1790,7 +1825,7 @@ export class FormEngine {
 					value === "" ||
 					value === undefined ||
 					value === null ||
-					isNaN(num)
+					Number.isNaN(num)
 				) {
 					errors.push({ field: field.key, label, message: `${label}不能为空` });
 				}
@@ -1860,7 +1895,7 @@ export class FormEngine {
 						value === "" ||
 						value === undefined ||
 						value === null ||
-						isNaN(num)
+						Number.isNaN(num)
 					) {
 						errors.push({
 							field: `${section.key}.${idx}.${col.key}`,
@@ -1891,7 +1926,7 @@ export class FormEngine {
 	// ---- 公开 API：字段操作 ----
 
 	/** 设置字段值（会触发重算和输出） */
-	setFieldValue(key: string, value: any): void {
+	setFieldValue(key: string, value: FieldValue): void {
 		// 查找字段的 schema 定义以确定类型
 		const fieldDef = this.findFieldDef(key);
 		if (!fieldDef) return;
@@ -1949,7 +1984,7 @@ export class FormEngine {
 	}
 
 	/** 获取字段当前值 */
-	getFieldValue(key: string): any {
+	getFieldValue(key: string): FieldValue {
 		const data = this.collectData();
 		return getNestedValue(data, key);
 	}
@@ -2086,7 +2121,7 @@ export class FormEngine {
 				input.value = String(opt.value);
 				if (String(opt.value) === currentValue) input.checked = true;
 				if (fieldDef.readonly) input.disabled = true;
-				const text = document.createTextNode(" " + opt.label);
+				const text = document.createTextNode(` ${opt.label}`);
 				item.appendChild(input);
 				item.appendChild(text);
 				groupEl.appendChild(item);
@@ -2110,7 +2145,7 @@ export class FormEngine {
 				input.value = String(opt.value);
 				if (currentValues.includes(String(opt.value))) input.checked = true;
 				if (fieldDef.readonly) input.disabled = true;
-				const text = document.createTextNode(" " + opt.label);
+				const text = document.createTextNode(` ${opt.label}`);
 				item.appendChild(input);
 				item.appendChild(text);
 				groupEl.appendChild(item);
@@ -2121,20 +2156,20 @@ export class FormEngine {
 	// ---- 事件系统 ----
 
 	/** 注册事件监听 */
-	on(event: string, callback: (...args: any[]) => void): void {
+	on(event: string, callback: (...args: unknown[]) => void): void {
 		if (!this.eventListeners.has(event)) {
 			this.eventListeners.set(event, new Set());
 		}
-		this.eventListeners.get(event)!.add(callback);
+		this.eventListeners.get(event)?.add(callback);
 	}
 
 	/** 移除事件监听 */
-	off(event: string, callback: (...args: any[]) => void): void {
+	off(event: string, callback: (...args: unknown[]) => void): void {
 		this.eventListeners.get(event)?.delete(callback);
 	}
 
 	/** 触发事件 */
-	private emit(event: string, data?: any): void {
+	private emit(event: string, data?: unknown): void {
 		const listeners = this.eventListeners.get(event);
 		if (listeners) {
 			listeners.forEach((cb) => {
