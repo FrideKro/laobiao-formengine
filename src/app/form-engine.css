@@ -144,6 +144,7 @@
 
 .fe-input[type="number"] {
 	-moz-appearance: textfield;
+	appearance: textfield;
 }
 
 .fe-input[type="number"]::-webkit-inner-spin-button,
@@ -479,16 +480,16 @@
 }
 
 .fe-table-textarea {
-	min-height: 1.75rem !important;
-	padding: 0.25rem 0.375rem !important;
-	font-size: 0.8125rem !important;
+	min-height: 1.75rem;
+	padding: 0.25rem 0.375rem;
+	font-size: 0.8125rem;
 }
 
 .fe-table-action-cell {
-	text-align: center !important;
+	text-align: center;
 	width: 40px;
 	min-width: 40px;
-	padding: 0.125rem !important;
+	padding: 0.125rem;
 }
 
 .fe-table-remove-btn {
@@ -609,7 +610,7 @@
 
 /* ---- Hidden ---- */
 .fe-hidden {
-	display: none !important;
+	display: none;
 }
 
 /* ---- Responsive ---- */
@@ -621,7 +622,7 @@
 	}
 
 	.fe-field[style*="grid-column"] {
-		grid-column: span 1 !important;
+		grid-column: span 1;
 	}
 
 	.fe-section-body {
