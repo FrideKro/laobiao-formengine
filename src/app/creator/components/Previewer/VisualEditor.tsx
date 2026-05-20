@@ -1,6 +1,23 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import {
+	DndContext,
+	closestCenter,
+	KeyboardSensor,
+	PointerSensor,
+	useSensor,
+	useSensors,
+	type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+	SortableContext,
+	sortableKeyboardCoordinates,
+	useSortable,
+	verticalListSortingStrategy,
+	arrayMove,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import type { Schema, Section, FieldDef } from "@/lib/form-engine";
 
 interface VisualEditorProps {
@@ -40,11 +57,74 @@ const TYPE_BADGE_COLORS: Record<string, string> = {
 	description: "bg-gray-100 text-gray-500",
 };
 
+function SortableFieldCard({
+	field,
+	isActive,
+	onClick,
+}: {
+	field: FieldDef;
+	isActive: boolean;
+	onClick: () => void;
+}) {
+	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+		useSortable({ id: field.key });
+
+	const style = {
+		transform: CSS.Transform.toString(transform),
+		transition,
+		opacity: isDragging ? 0.5 : 1,
+	};
+
+	return (
+		<div
+			ref={setNodeRef}
+			style={style}
+			className={`flex items-center gap-2 px-3 py-2 hover:bg-accent/50 transition-colors ${
+				isActive ? "bg-accent/50" : ""
+			}`}
+		>
+			<button
+				type="button"
+				{...attributes}
+				{...listeners}
+				className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground px-1"
+				aria-label="拖拽排序"
+			>
+				⋮⋮
+			</button>
+			<button
+				type="button"
+				onClick={onClick}
+				className="flex-1 flex items-center gap-2 text-left"
+			>
+				<span
+					className={`text-[10px] px-1.5 py-0.5 rounded ${TYPE_BADGE_COLORS[field.type] ?? "bg-gray-100 text-gray-500"}`}
+				>
+					{field.type}
+				</span>
+				<span className="text-sm flex-1 truncate">
+					{field.label ?? field.key}
+				</span>
+				{field.required && (
+					<span className="text-[10px] text-destructive">*</span>
+				)}
+			</button>
+		</div>
+	);
+}
+
 export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 	const [editingField, setEditingField] = useState<{
 		sectionIdx: number;
 		fieldIdx: number;
 	} | null>(null);
+
+	const sensors = useSensors(
+		useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+		useSensor(KeyboardSensor, {
+			coordinateGetter: sortableKeyboardCoordinates,
+		}),
+	);
 
 	const updateSchema = useCallback(
 		(updater: (prev: Schema) => Schema) => {
@@ -52,6 +132,35 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 			onChange(updater(schema));
 		},
 		[schema, onChange],
+	);
+
+	const handleDragEnd = useCallback(
+		(sectionIdx: number, event: DragEndEvent) => {
+			const { active, over } = event;
+			if (!over || active.id === over.id) return;
+
+			updateSchema((prev) => ({
+				...prev,
+				sections: prev.sections.map((s, i) => {
+					if (i !== sectionIdx) return s;
+					const fields = s.fields ?? [];
+					const oldIndex = fields.findIndex((f) => f.key === active.id);
+					const newIndex = fields.findIndex((f) => f.key === over.id);
+					if (oldIndex === -1 || newIndex === -1) return s;
+					return { ...s, fields: arrayMove(fields, oldIndex, newIndex) };
+				}),
+			}));
+
+			// 更新 editingField 索引
+			if (editingField?.sectionIdx === sectionIdx) {
+				const fields = schema?.sections[sectionIdx]?.fields ?? [];
+				const newIdx = fields.findIndex((f) => f.key === over.id);
+				if (newIdx !== -1) {
+					setEditingField({ sectionIdx, fieldIdx: newIdx });
+				}
+			}
+		},
+		[updateSchema, editingField, schema],
 	);
 
 	const handleAddSection = useCallback(() => {
@@ -164,8 +273,9 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 				{/* Schema 基本信息 */}
 				<div className="space-y-2">
 					<div className="flex items-center gap-2">
-						<label className="text-xs text-muted-foreground w-16">docType</label>
+						<label htmlFor="ve-doctype" className="text-xs text-muted-foreground w-16">docType</label>
 						<input
+							id="ve-doctype"
 							type="text"
 							value={schema.docType ?? ""}
 							onChange={(e) =>
@@ -175,8 +285,9 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 						/>
 					</div>
 					<div className="flex items-center gap-2">
-						<label className="text-xs text-muted-foreground w-16">docTitle</label>
+						<label htmlFor="ve-doctitle" className="text-xs text-muted-foreground w-16">docTitle</label>
 						<input
+							id="ve-doctitle"
 							type="text"
 							value={schema.docTitle ?? ""}
 							onChange={(e) =>
@@ -213,41 +324,38 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 							</button>
 						</div>
 
-						{/* Fields */}
-						<div className="divide-y">
-							{(section.fields ?? []).map((field, fi) => (
-								<button
-									type="button"
-									key={field.key}
-									onClick={() =>
-										setEditingField(
-											editingField?.sectionIdx === si &&
+						{/* Sortable Fields */}
+						<DndContext
+							sensors={sensors}
+							collisionDetection={closestCenter}
+							onDragEnd={(event) => handleDragEnd(si, event)}
+						>
+							<SortableContext
+								items={(section.fields ?? []).map((f) => f.key)}
+								strategy={verticalListSortingStrategy}
+							>
+								<div className="divide-y">
+									{(section.fields ?? []).map((field, fi) => (
+										<SortableFieldCard
+											key={field.key}
+											field={field}
+											isActive={
+												editingField?.sectionIdx === si &&
 												editingField?.fieldIdx === fi
-												? null
-												: { sectionIdx: si, fieldIdx: fi },
-										)
-									}
-									className={`w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-accent/50 transition-colors ${
-										editingField?.sectionIdx === si &&
-										editingField?.fieldIdx === fi
-											? "bg-accent/50"
-											: ""
-									}`}
-								>
-									<span
-										className={`text-[10px] px-1.5 py-0.5 rounded ${TYPE_BADGE_COLORS[field.type] ?? "bg-gray-100 text-gray-500"}`}
-									>
-										{field.type}
-									</span>
-									<span className="text-sm flex-1 truncate">
-										{field.label ?? field.key}
-									</span>
-									{field.required && (
-										<span className="text-[10px] text-destructive">*</span>
-									)}
-								</button>
-							))}
-						</div>
+											}
+											onClick={() =>
+												setEditingField(
+													editingField?.sectionIdx === si &&
+														editingField?.fieldIdx === fi
+														? null
+														: { sectionIdx: si, fieldIdx: fi },
+												)
+											}
+										/>
+									))}
+								</div>
+							</SortableContext>
+						</DndContext>
 
 						{/* Add Field */}
 						<button
