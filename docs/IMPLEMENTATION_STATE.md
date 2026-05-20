@@ -3,7 +3,7 @@
 ## 项目当前状态
 
 - 当前阶段：P1 - 可视化编辑器增强
-- 当前目标：完成嵌套字段编辑功能
+- 当前目标：完成表格分区列编辑功能
 - 当前负责人：AI Assistant
 - 最后更新时间：2026-05-21
 
@@ -184,6 +184,7 @@ collectData() 实时采集
 - [x] Previewer 三模式切换（可视化 / JSON / 预览）
 - [x] 可视化编辑器（字段卡片 + 属性面板 + 分区管理）
 - [x] 嵌套字段编辑（object 类型 children 的增删改）
+- [x] 表格分区列编辑（ColumnPropertyPanel，支持列的增删改、width、min/max 等属性）
 
 ---
 
@@ -192,7 +193,6 @@ collectData() 实时采集
 - 等待下一步指示
 - 可选：添加验证测试用例
 - 可选：优化 ChatPanel（消息持久化、历史管理）
-- 可选：支持表格 section 编辑（columns）
 
 ---
 
@@ -298,6 +298,8 @@ collectData() 实时采集
 - 创建 VisualEditor 组件（字段列表 + 属性编辑面板）
 - 重构 Creator 页面为两栏布局（对话 / Previewer）
 - 实现嵌套字段编辑（ObjectChildrenEditor，支持 object 类型 children 的增删改）
+- 实现表格分区列编辑（ColumnPropertyPanel，支持列增删改、width、min/max 等属性）
+- 分区头部添加类型切换（普通/表格），表格分区支持 minRows/maxRows 配置
 
 ## 2026-05-20
 

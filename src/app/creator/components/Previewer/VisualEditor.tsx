@@ -18,7 +18,7 @@ import {
 	arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { Schema, Section, FieldDef } from "@/lib/form-engine";
+import type { Schema, Section, FieldDef, ColumnDef } from "@/lib/form-engine";
 
 interface VisualEditorProps {
 	schema: Schema | null;
@@ -117,6 +117,7 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 	const [editingField, setEditingField] = useState<{
 		sectionIdx: number;
 		fieldIdx: number;
+		kind: "field" | "column";
 	} | null>(null);
 
 	const sensors = useSensors(
@@ -156,7 +157,7 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 				const fields = schema?.sections[sectionIdx]?.fields ?? [];
 				const newIdx = fields.findIndex((f) => f.key === over.id);
 				if (newIdx !== -1) {
-					setEditingField({ sectionIdx, fieldIdx: newIdx });
+					setEditingField({ sectionIdx, fieldIdx: newIdx, kind: "field" });
 				}
 			}
 		},
@@ -257,6 +258,64 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		[updateSchema],
 	);
 
+	const handleAddColumn = useCallback(
+		(sectionIdx: number) => {
+			updateSchema((prev) => ({
+				...prev,
+				sections: prev.sections.map((s, i) => {
+					if (i !== sectionIdx) return s;
+					return {
+						...s,
+						columns: [
+							...(s.columns ?? []),
+							{
+								key: `col_${(s.columns?.length ?? 0) + 1}`,
+								type: "string" as const,
+								label: "新列",
+							},
+						],
+					};
+				}),
+			}));
+		},
+		[updateSchema],
+	);
+
+	const handleRemoveColumn = useCallback(
+		(sectionIdx: number, colIdx: number) => {
+			updateSchema((prev) => ({
+				...prev,
+				sections: prev.sections.map((s, i) => {
+					if (i !== sectionIdx) return s;
+					return {
+						...s,
+						columns: (s.columns ?? []).filter((_, ci) => ci !== colIdx),
+					};
+				}),
+			}));
+			setEditingField(null);
+		},
+		[updateSchema],
+	);
+
+	const handleUpdateColumn = useCallback(
+		(sectionIdx: number, colIdx: number, updates: Partial<ColumnDef>) => {
+			updateSchema((prev) => ({
+				...prev,
+				sections: prev.sections.map((s, i) => {
+					if (i !== sectionIdx) return s;
+					return {
+						...s,
+						columns: (s.columns ?? []).map((c, ci) =>
+							ci === colIdx ? { ...c, ...updates } : c,
+						),
+					};
+				}),
+			}));
+		},
+		[updateSchema],
+	);
+
 	if (!schema) {
 		return (
 			<div className="flex flex-col items-center justify-center h-full text-muted-foreground">
@@ -299,74 +358,179 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 				</div>
 
 				{/* Sections */}
-				{schema.sections.map((section, si) => (
-					<div
-						key={section.key}
-						className="rounded-lg border bg-card overflow-hidden"
-					>
-						{/* Section Header */}
-						<div className="flex items-center gap-2 px-3 py-2 bg-muted/50 border-b">
-							<input
-								type="text"
-								value={section.title ?? ""}
-								onChange={(e) =>
-									handleUpdateSection(si, { title: e.target.value })
-								}
-								className="flex-1 text-sm font-medium bg-transparent outline-none"
-							/>
-							<span className="text-xs text-muted-foreground">{section.key}</span>
-							<button
-								type="button"
-								onClick={() => handleRemoveSection(si)}
-								className="text-xs text-destructive hover:text-destructive/80 px-1"
-							>
-								×
-							</button>
-						</div>
-
-						{/* Sortable Fields */}
-						<DndContext
-							sensors={sensors}
-							collisionDetection={closestCenter}
-							onDragEnd={(event) => handleDragEnd(si, event)}
+				{schema.sections.map((section, si) => {
+					const isTable = section.type === "table";
+					return (
+						<div
+							key={section.key}
+							className="rounded-lg border bg-card overflow-hidden"
 						>
-							<SortableContext
-								items={(section.fields ?? []).map((f) => f.key)}
-								strategy={verticalListSortingStrategy}
-							>
-								<div className="divide-y">
-									{(section.fields ?? []).map((field, fi) => (
-										<SortableFieldCard
-											key={field.key}
-											field={field}
-											isActive={
-												editingField?.sectionIdx === si &&
-												editingField?.fieldIdx === fi
-											}
-											onClick={() =>
-												setEditingField(
-													editingField?.sectionIdx === si &&
-														editingField?.fieldIdx === fi
-														? null
-														: { sectionIdx: si, fieldIdx: fi },
-												)
-											}
-										/>
-									))}
+							{/* Section Header */}
+							<div className="flex items-center gap-2 px-3 py-2 bg-muted/50 border-b">
+								<input
+									type="text"
+									value={section.title ?? ""}
+									onChange={(e) =>
+										handleUpdateSection(si, { title: e.target.value })
+									}
+									className="flex-1 text-sm font-medium bg-transparent outline-none"
+								/>
+								<button
+									type="button"
+									onClick={() =>
+										handleUpdateSection(si, isTable ? { type: undefined, columns: undefined } : { type: "table", fields: undefined })
+									}
+									className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${
+										isTable
+											? "bg-orange-100 text-orange-700"
+											: "bg-muted text-muted-foreground hover:text-foreground"
+									}`}
+									title={isTable ? "切换为普通分区" : "切换为表格分区"}
+								>
+									{isTable ? "表格" : "普通"}
+								</button>
+								<span className="text-xs text-muted-foreground">{section.key}</span>
+								<button
+									type="button"
+									onClick={() => handleRemoveSection(si)}
+									className="text-xs text-destructive hover:text-destructive/80 px-1"
+								>
+									×
+								</button>
+							</div>
+
+							{/* Table section: minRows / maxRows */}
+							{isTable && (
+								<div className="flex items-center gap-2 px-3 py-1.5 border-b text-xs">
+									<label htmlFor={`ve-minRows-${si}`} className="text-muted-foreground">最少行</label>
+									<input
+										id={`ve-minRows-${si}`}
+										type="number"
+										value={section.minRows ?? ""}
+										onChange={(e) =>
+											handleUpdateSection(si, {
+												minRows: e.target.value ? Number(e.target.value) : undefined,
+											})
+										}
+										className="w-14 text-xs bg-background border rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+										min={0}
+									/>
+									<label htmlFor={`ve-maxRows-${si}`} className="text-muted-foreground">最多行</label>
+									<input
+										id={`ve-maxRows-${si}`}
+										type="number"
+										value={section.maxRows ?? ""}
+										onChange={(e) =>
+											handleUpdateSection(si, {
+												maxRows: e.target.value ? Number(e.target.value) : undefined,
+											})
+										}
+										className="w-14 text-xs bg-background border rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+										min={1}
+									/>
 								</div>
-							</SortableContext>
-						</DndContext>
+							)}
 
-						{/* Add Field */}
-						<button
-							type="button"
-							onClick={() => handleAddField(si)}
-							className="w-full px-3 py-2 text-xs text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors border-t"
-						>
-							+ 添加字段
-						</button>
-					</div>
-				))}
+							{isTable ? (
+								<>
+									{/* Column List */}
+									<div className="divide-y">
+										{(section.columns ?? []).map((col, ci) => (
+											<div
+												key={col.key}
+												className={`flex items-center gap-2 px-3 py-2 hover:bg-accent/50 transition-colors ${
+													editingField?.sectionIdx === si &&
+													editingField?.fieldIdx === ci &&
+													editingField?.kind === "column"
+														? "bg-accent/50"
+														: ""
+												}`}
+											>
+												<button
+													type="button"
+													onClick={() =>
+														setEditingField(
+															editingField?.sectionIdx === si &&
+																editingField?.fieldIdx === ci &&
+																editingField?.kind === "column"
+																? null
+																: { sectionIdx: si, fieldIdx: ci, kind: "column" },
+														)
+													}
+													className="flex-1 flex items-center gap-2 text-left"
+												>
+													<span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-700">
+														{col.type}
+													</span>
+													<span className="text-sm flex-1 truncate">
+														{col.label ?? col.key}
+													</span>
+													{col.required && (
+														<span className="text-[10px] text-destructive">*</span>
+													)}
+												</button>
+											</div>
+										))}
+									</div>
+									{/* Add Column */}
+									<button
+										type="button"
+										onClick={() => handleAddColumn(si)}
+										className="w-full px-3 py-2 text-xs text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors border-t"
+									>
+										+ 添加列
+									</button>
+								</>
+							) : (
+								<>
+									{/* Sortable Fields */}
+									<DndContext
+										sensors={sensors}
+										collisionDetection={closestCenter}
+										onDragEnd={(event) => handleDragEnd(si, event)}
+									>
+										<SortableContext
+											items={(section.fields ?? []).map((f) => f.key)}
+											strategy={verticalListSortingStrategy}
+										>
+											<div className="divide-y">
+												{(section.fields ?? []).map((field, fi) => (
+													<SortableFieldCard
+														key={field.key}
+														field={field}
+														isActive={
+															editingField?.sectionIdx === si &&
+															editingField?.fieldIdx === fi &&
+															editingField?.kind === "field"
+														}
+														onClick={() =>
+															setEditingField(
+																editingField?.sectionIdx === si &&
+																	editingField?.fieldIdx === fi &&
+																	editingField?.kind === "field"
+																	? null
+																	: { sectionIdx: si, fieldIdx: fi, kind: "field" },
+															)
+														}
+													/>
+												))}
+											</div>
+										</SortableContext>
+									</DndContext>
+
+									{/* Add Field */}
+									<button
+										type="button"
+										onClick={() => handleAddField(si)}
+										className="w-full px-3 py-2 text-xs text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors border-t"
+									>
+										+ 添加字段
+									</button>
+								</>
+							)}
+						</div>
+					);
+				})}
 
 				{/* Add Section */}
 				<button
@@ -382,7 +546,9 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 			{editingField && (
 				<div className="w-64 border-l overflow-y-auto p-4 space-y-3 bg-muted/30">
 					<div className="flex items-center justify-between">
-						<h3 className="text-sm font-semibold">字段属性</h3>
+						<h3 className="text-sm font-semibold">
+							{editingField.kind === "column" ? "列属性" : "字段属性"}
+						</h3>
 						<button
 							type="button"
 							onClick={() => setEditingField(null)}
@@ -391,17 +557,31 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 							×
 						</button>
 					</div>
-					<FieldPropertyPanel
-						sectionIdx={editingField.sectionIdx}
-						fieldIdx={editingField.fieldIdx}
-						field={
-							schema.sections[editingField.sectionIdx]?.fields?.[
-								editingField.fieldIdx
-							]
-						}
-						onUpdate={handleUpdateField}
-						onRemove={handleRemoveField}
-					/>
+					{editingField.kind === "column" ? (
+						<ColumnPropertyPanel
+							sectionIdx={editingField.sectionIdx}
+							colIdx={editingField.fieldIdx}
+							column={
+								schema.sections[editingField.sectionIdx]?.columns?.[
+									editingField.fieldIdx
+								]
+							}
+							onUpdate={handleUpdateColumn}
+							onRemove={handleRemoveColumn}
+						/>
+					) : (
+						<FieldPropertyPanel
+							sectionIdx={editingField.sectionIdx}
+							fieldIdx={editingField.fieldIdx}
+							field={
+								schema.sections[editingField.sectionIdx]?.fields?.[
+									editingField.fieldIdx
+								]
+							}
+							onUpdate={handleUpdateField}
+							onRemove={handleRemoveField}
+						/>
+					)}
 				</div>
 			)}
 		</div>
@@ -599,6 +779,179 @@ function ObjectChildrenEditor({
 				className="w-full px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground border border-dashed rounded hover:bg-accent/50 transition-colors"
 			>
 				+ 添加子字段
+			</button>
+		</div>
+	);
+}
+
+const TABLE_COLUMN_TYPES = [
+	{ value: "string", label: "单行文本" },
+	{ value: "textarea", label: "多行文本" },
+	{ value: "number", label: "数字" },
+	{ value: "boolean", label: "开关" },
+	{ value: "date", label: "日期" },
+	{ value: "datetime", label: "日期时间" },
+	{ value: "select", label: "下拉选择" },
+	{ value: "radio", label: "单选" },
+];
+
+function ColumnPropertyPanel({
+	sectionIdx,
+	colIdx,
+	column,
+	onUpdate,
+	onRemove,
+}: {
+	sectionIdx: number;
+	colIdx: number;
+	column: ColumnDef | undefined;
+	onUpdate: (si: number, ci: number, updates: Partial<ColumnDef>) => void;
+	onRemove: (si: number, ci: number) => void;
+}) {
+	if (!column) return null;
+
+	return (
+		<div className="space-y-3">
+			<div>
+				<label className="text-xs text-muted-foreground">key</label>
+				<input
+					type="text"
+					value={column.key}
+					onChange={(e) =>
+						onUpdate(sectionIdx, colIdx, { key: e.target.value })
+					}
+					className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
+				/>
+			</div>
+			<div>
+				<label className="text-xs text-muted-foreground">type</label>
+				<select
+					value={column.type}
+					onChange={(e) =>
+						onUpdate(sectionIdx, colIdx, {
+							type: e.target.value as ColumnDef["type"],
+						})
+					}
+					className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
+				>
+					{TABLE_COLUMN_TYPES.map((t) => (
+						<option key={t.value} value={t.value}>
+							{t.label}
+						</option>
+					))}
+				</select>
+			</div>
+			<div>
+				<label className="text-xs text-muted-foreground">label</label>
+				<input
+					type="text"
+					value={column.label ?? ""}
+					onChange={(e) =>
+						onUpdate(sectionIdx, colIdx, { label: e.target.value })
+					}
+					className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
+				/>
+			</div>
+			<div className="flex items-center gap-2">
+				<input
+					type="checkbox"
+					checked={column.required ?? false}
+					onChange={(e) =>
+						onUpdate(sectionIdx, colIdx, { required: e.target.checked })
+					}
+					className="rounded"
+				/>
+				<label className="text-xs text-muted-foreground">必填</label>
+			</div>
+			<div>
+				<label className="text-xs text-muted-foreground">placeholder</label>
+				<input
+					type="text"
+					value={column.placeholder ?? ""}
+					onChange={(e) =>
+						onUpdate(sectionIdx, colIdx, { placeholder: e.target.value })
+					}
+					className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
+				/>
+			</div>
+			<div>
+				<label className="text-xs text-muted-foreground">width</label>
+				<input
+					type="text"
+					value={column.width ?? ""}
+					onChange={(e) =>
+						onUpdate(sectionIdx, colIdx, { width: e.target.value })
+					}
+					placeholder="例：120px 或 20%"
+					className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
+				/>
+			</div>
+			{column.type === "number" && (
+				<div className="flex gap-2">
+					<div className="flex-1">
+						<label className="text-xs text-muted-foreground">min</label>
+						<input
+							type="number"
+							value={column.min ?? ""}
+							onChange={(e) =>
+								onUpdate(sectionIdx, colIdx, {
+									min: e.target.value ? Number(e.target.value) : undefined,
+								})
+							}
+							className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
+						/>
+					</div>
+					<div className="flex-1">
+						<label className="text-xs text-muted-foreground">max</label>
+						<input
+							type="number"
+							value={column.max ?? ""}
+							onChange={(e) =>
+								onUpdate(sectionIdx, colIdx, {
+									max: e.target.value ? Number(e.target.value) : undefined,
+								})
+							}
+							className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
+						/>
+					</div>
+				</div>
+			)}
+			{["string", "textarea"].includes(column.type) && (
+				<div className="flex gap-2">
+					<div className="flex-1">
+						<label className="text-xs text-muted-foreground">minLength</label>
+						<input
+							type="number"
+							value={column.minLength ?? ""}
+							onChange={(e) =>
+								onUpdate(sectionIdx, colIdx, {
+									minLength: e.target.value ? Number(e.target.value) : undefined,
+								})
+							}
+							className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
+						/>
+					</div>
+					<div className="flex-1">
+						<label className="text-xs text-muted-foreground">maxLength</label>
+						<input
+							type="number"
+							value={column.maxLength ?? ""}
+							onChange={(e) =>
+								onUpdate(sectionIdx, colIdx, {
+									maxLength: e.target.value ? Number(e.target.value) : undefined,
+								})
+							}
+							className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
+						/>
+					</div>
+				</div>
+			)}
+			<button
+				type="button"
+				onClick={() => onRemove(sectionIdx, colIdx)}
+				className="w-full px-3 py-1.5 text-xs text-destructive border border-destructive rounded hover:bg-destructive/10 transition-colors"
+			>
+				删除列
 			</button>
 		</div>
 	);
