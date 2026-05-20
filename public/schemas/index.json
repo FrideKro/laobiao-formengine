@@ -1,4 +1,20 @@
 {
+  "schemas": [
+    {
+      "name": "elevator-maintenance-contract",
+      "docType": "contract",
+      "docTitle": "商业电梯维保合同",
+      "updatedAt": "2026-05-20T00:00:00.000Z",
+      "createdAt": "2026-05-20T00:00:00.000Z"
+    },
+    {
+      "name": "fire-maintenance-contract",
+      "docType": "contract",
+      "docTitle": "商业消防系统维保合同",
+      "updatedAt": "2026-05-20T00:00:00.000Z",
+      "createdAt": "2026-05-20T00:00:00.000Z"
+    }
+  ],
   "contract_schemas": [
     {
       "name": "商业电梯维保合同",
