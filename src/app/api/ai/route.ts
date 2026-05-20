@@ -40,8 +40,8 @@ function loadConfig(): AIConfig {
 		apiUrl: process.env.AI_API_URL ?? resolveEnvVar(ai.apiUrl) ?? "https://api.openai.com/v1",
 		apiKey: process.env.AI_API_KEY ?? resolveEnvVar(ai.apiKey) ?? "",
 		model: process.env.AI_MODEL ?? resolveEnvVar(ai.model) ?? "gpt-4",
-		temperature: Number(process.env.AI_TEMPERATURE) ?? (ai.temperature as number) ?? 0.7,
-		maxTokens: Number(process.env.AI_MAX_TOKENS) ?? (ai.maxTokens as number) ?? 4096,
+		temperature: !Number.isNaN(Number(process.env.AI_TEMPERATURE)) ? Number(process.env.AI_TEMPERATURE) : (ai.temperature as number) ?? 0.7,
+		maxTokens: !Number.isNaN(Number(process.env.AI_MAX_TOKENS)) ? Number(process.env.AI_MAX_TOKENS) : (ai.maxTokens as number) ?? 4096,
 		prompts: {
 			system: resolveEnvVar(ai.prompts?.system) ?? "",
 			generate: resolveEnvVar(ai.prompts?.generate) ?? "",
