@@ -1,7 +1,7 @@
 "use client";
 
+import { FormPreview } from "@/components/form-engine/FormPreview";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FormEngine, type Schema } from "@/lib/form-engine";
 import "./form-engine.css";
 
 // ============================================================
@@ -17,17 +17,10 @@ interface TemplateInfo {
 // ============================================================
 export default function HomePage() {
 	const schemaRef = useRef<HTMLTextAreaElement>(null);
-	const outputRef = useRef<HTMLTextAreaElement>(null);
-	const engineRef = useRef<FormEngine | null>(null);
-	const [templates, setTemplates] = useState<TemplateInfo[]>([]);
-	const [validationErrors, setValidationErrors] = useState<
-		{ field: string; label: string; message: string }[]
-	>([]);
-	const [submitToast, setSubmitToast] = useState<string | null>(null);
+	const [schemaJson, setSchemaJson] = useState<string | null>(null);
 	const [schemaError, setSchemaError] = useState<string | null>(null);
-	// formKey 变化时 React 会重新挂载 form 容器 div，从而触发 useEffect 初始化引擎
-	const [formKey, setFormKey] = useState(0);
-	const schemaLoaded = formKey > 0;
+	const [templates, setTemplates] = useState<TemplateInfo[]>([]);
+	const [submitToast, setSubmitToast] = useState<string | null>(null);
 
 	// 加载模板列表
 	useEffect(() => {
@@ -42,46 +35,18 @@ export default function HomePage() {
 			});
 	}, []);
 
-	// callback ref：form 容器 div 挂载时初始化引擎
-	const formContainerRef = useCallback(
-		(node: HTMLDivElement | null) => {
-			if (!node || formKey === 0) return;
-			if (schemaRef.current && outputRef.current) {
-				try {
-					const engine = new FormEngine({
-						schemaEl: schemaRef.current,
-						formEl: node,
-						outputEl: outputRef.current,
-					});
-					engine.init();
-					engineRef.current = engine;
-					setSchemaError(null);
-				} catch (e) {
-					const msg = (e as Error).message || "未知错误";
-					setSchemaError(
-						`Schema 解析失败：${msg}。请联系管理员处理。`,
-					);
-				}
-			}
-		},
-		[formKey],
-	);
-
 	// 加载模板
 	const handleLoadTemplate = useCallback(async (file: string) => {
 		setSchemaError(null);
-		setValidationErrors([]);
-		engineRef.current = null;
-		if (outputRef.current) outputRef.current.value = "";
-
 		try {
 			const res = await fetch(file);
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const schema: Schema = await res.json();
+			const schema = await res.json();
+			const json = JSON.stringify(schema, null, 2);
 			if (schemaRef.current) {
-				schemaRef.current.value = JSON.stringify(schema, null, 2);
+				schemaRef.current.value = json;
 			}
-			setFormKey((k) => k + 1);
+			setSchemaJson(json);
 		} catch (e) {
 			const msg = (e as Error).message || "未知错误";
 			setSchemaError(`模板加载失败：${msg}。请联系管理员处理。`);
@@ -91,10 +56,6 @@ export default function HomePage() {
 	// 从 Schema textarea 手动应用
 	const handleApplySchema = useCallback(() => {
 		setSchemaError(null);
-		setValidationErrors([]);
-		engineRef.current = null;
-		if (outputRef.current) outputRef.current.value = "";
-
 		try {
 			const raw = schemaRef.current?.value.trim();
 			if (!raw) {
@@ -102,7 +63,7 @@ export default function HomePage() {
 				return;
 			}
 			JSON.parse(raw);
-			setFormKey((k) => k + 1);
+			setSchemaJson(raw);
 		} catch {
 			setSchemaError(
 				"Schema JSON 格式不正确，无法解析。请联系管理员确认模板内容。",
@@ -110,41 +71,34 @@ export default function HomePage() {
 		}
 	}, []);
 
-	// 提交校验
-	const handleSubmit = useCallback(async () => {
-		if (!engineRef.current) return;
-		const result = await engineRef.current.asyncValidate();
-		setValidationErrors(result.errors);
-		if (result.valid) {
-			setSubmitToast("校验通过，表单数据已就绪！");
-			setTimeout(() => setSubmitToast(null), 3000);
-		} else {
-			setSubmitToast(null);
-		}
-	}, []);
-
 	// 重置表单
 	const handleReset = useCallback(() => {
 		setSchemaError(null);
-		setValidationErrors([]);
 		setSubmitToast(null);
-		setFormKey(0);
-		engineRef.current = null;
+		setSchemaJson(null);
 		if (schemaRef.current) schemaRef.current.value = "";
-		if (outputRef.current) outputRef.current.value = "";
 	}, []);
 
 	// 格式化 Schema
 	const handleFormat = useCallback(() => {
-		if (engineRef.current) {
-			engineRef.current.formatSchema();
+		if (schemaRef.current) {
+			try {
+				const raw = schemaRef.current.value;
+				const parsed = JSON.parse(raw);
+				schemaRef.current.value = JSON.stringify(parsed, null, 2);
+			} catch {
+				setSchemaError("JSON 格式不正确，无法格式化。");
+			}
 		}
 	}, []);
 
 	// 复制输出
 	const handleCopy = useCallback(async () => {
-		if (outputRef.current) {
-			await navigator.clipboard.writeText(outputRef.current.value);
+		const outputEl = document.querySelector(
+			'textarea[placeholder="填写表单后数据将实时显示..."]',
+		) as HTMLTextAreaElement | null;
+		if (outputEl) {
+			await navigator.clipboard.writeText(outputEl.value);
 			setSubmitToast("已复制到剪贴板");
 			setTimeout(() => setSubmitToast(null), 2000);
 		}
@@ -206,27 +160,13 @@ export default function HomePage() {
 							</svg>
 							重置
 						</button>
-						{schemaLoaded && (
+						{schemaJson && (
 							<button
 								type="button"
-								onClick={handleSubmit}
+								onClick={handleCopy}
 								className="inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition-colors"
 							>
-								<svg
-									width="14"
-									height="14"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="2"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									role="img"
-									aria-label="提交"
-								>
-									<polyline points="20 6 9 17 4 12" />
-								</svg>
-								提交校验
+								复制数据
 							</button>
 						)}
 					</div>
@@ -323,32 +263,6 @@ export default function HomePage() {
 							/>
 						</div>
 
-						{/* Output Panel */}
-						<div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-							<div className="flex items-center justify-between px-4 py-2.5 border-b bg-muted/50">
-								<div className="flex items-center gap-2">
-									<span className="w-2 h-2 rounded-full bg-amber-500" />
-									<span className="text-sm font-semibold">表单数据输出</span>
-								</div>
-								<button
-									type="button"
-									onClick={handleCopy}
-									className="text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded hover:bg-accent"
-									title="复制 JSON"
-								>
-									复制
-								</button>
-							</div>
-							<textarea
-								ref={outputRef}
-								id="formdata"
-								readOnly
-								className="w-full h-[260px] sm:h-[300px] p-3 text-xs font-mono leading-relaxed bg-background text-foreground resize-none outline-none cursor-default"
-								placeholder="填写表单后数据将实时显示在此..."
-								spellCheck={false}
-							/>
-						</div>
-
 						{/* Schema Error */}
 						{schemaError && (
 							<div className="rounded-xl border border-destructive/50 bg-destructive/5 shadow-sm overflow-hidden">
@@ -376,98 +290,11 @@ export default function HomePage() {
 								</div>
 							</div>
 						)}
-
-						{/* Validation Errors */}
-						{validationErrors.length > 0 && (
-							<div className="rounded-xl border border-destructive/50 bg-destructive/5 shadow-sm overflow-hidden">
-								<div className="flex items-center gap-2 px-4 py-2.5 border-b border-destructive/20">
-									<svg
-										width="16"
-										height="16"
-										viewBox="0 0 24 24"
-										fill="none"
-										stroke="currentColor"
-										strokeWidth="2"
-										strokeLinecap="round"
-										strokeLinejoin="round"
-										className="text-destructive"
-										role="img"
-										aria-label="校验错误"
-									>
-										<circle cx="12" cy="12" r="10" />
-										<line x1="12" y1="8" x2="12" y2="12" />
-										<line x1="12" y1="16" x2="12.01" y2="16" />
-									</svg>
-									<span className="text-sm font-semibold text-destructive">
-										校验未通过 ({validationErrors.length} 项)
-									</span>
-								</div>
-								<div className="max-h-48 overflow-y-auto p-3 space-y-1.5">
-									{validationErrors.map((err) => (
-										<div
-											key={`${err.field}-${err.message}`}
-											className="text-xs text-destructive/90 flex items-start gap-1.5"
-										>
-											<span className="mt-0.5 shrink-0">•</span>
-											<span>
-												<span className="font-medium">{err.label}</span>
-												{" — "}
-												{err.message}
-											</span>
-										</div>
-									))}
-								</div>
-							</div>
-						)}
 					</aside>
 
 					{/* Right Panel - Dynamic Form */}
 					<section className="lg:col-span-8 xl:col-span-9">
-						<div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-							<div className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/50">
-								<span className="w-2 h-2 rounded-full bg-sky-500" />
-								<span className="text-sm font-semibold">表单预览</span>
-								<span className="text-xs text-muted-foreground ml-auto">
-									实时编辑 · 自动采集
-								</span>
-							</div>
-							{!schemaLoaded ? (
-								<div className="p-4 sm:p-6">
-									<div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
-										<svg
-											width="48"
-											height="48"
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											strokeWidth="1.5"
-											strokeLinecap="round"
-											strokeLinejoin="round"
-											className="mb-4 opacity-40"
-											role="img"
-											aria-label="文档图标"
-										>
-											<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-											<polyline points="14 2 14 8 20 8" />
-											<line x1="16" y1="13" x2="8" y2="13" />
-											<line x1="16" y1="17" x2="8" y2="17" />
-											<polyline points="10 9 9 9 8 9" />
-										</svg>
-										<p className="text-sm font-medium">请选择合同模板</p>
-										<p className="text-xs mt-1">
-											从左侧选择一个模板，或手动粘贴 Schema JSON 后点击「应用」
-										</p>
-									</div>
-								</div>
-							) : (
-								<div
-									key={formKey}
-									className="p-4 sm:p-6"
-									id="form-container"
-									ref={formContainerRef}
-								/>
-							)}
-						</div>
+						<FormPreview schemaJson={schemaJson} />
 					</section>
 				</div>
 			</main>
