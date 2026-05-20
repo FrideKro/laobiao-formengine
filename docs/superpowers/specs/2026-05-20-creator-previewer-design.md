@@ -42,8 +42,8 @@
                               │
                               ▼
                     ┌──────────────────┐
-                    │   Dify HTTP API  │
-                    │   (已部署)        │
+                    │  AI API 代理      │
+                    │  (OpenAI 兼容)    │
                     └──────────────────┘
                               │
                               ▼
@@ -61,8 +61,8 @@ src/app/
 ├── creator/
 │   └── page.tsx          # Creator + Previewer 主页面
 └── api/
-    └── dify/
-        └── route.ts      # Dify API 代理（可选，处理 CORS）
+    └── ai/
+        └── route.ts      # AI API 代理（处理 CORS 和流式响应）
 ```
 
 ---
