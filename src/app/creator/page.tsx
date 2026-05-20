@@ -3,6 +3,8 @@
 import type { Schema } from "@/lib/form-engine";
 import { FormPreview } from "@/components/form-engine/FormPreview";
 import { JsonEditor } from "@/components/form-engine/JsonEditor";
+import { ChatPanel } from "./components/ChatPanel";
+import { useChat } from "./hooks/useChat";
 import { useCallback, useState } from "react";
 import "../form-engine.css";
 
@@ -64,6 +66,15 @@ export default function CreatorPage() {
 	const [schemaJson, setSchemaJson] = useState<string | null>(null);
 	const [schemaError, setSchemaError] = useState<string | null>(null);
 
+	// AI 生成 Schema 时自动填入编辑器并应用预览
+	const handleAISchema = useCallback((json: string) => {
+		setEditorValue(json);
+		setSchemaJson(json);
+		setSchemaError(null);
+	}, []);
+
+	const chat = useChat({ onSchema: handleAISchema });
+
 	// 应用 Schema（将编辑器内容提交到 FormPreview）
 	const handleApplySchema = useCallback(() => {
 		setSchemaError(null);
@@ -85,7 +96,8 @@ export default function CreatorPage() {
 		setSchemaError(null);
 		setSchemaJson(null);
 		setEditorValue("");
-	}, []);
+		chat.clear();
+	}, [chat]);
 
 	// 加载示例 Schema
 	const handleLoadExample = useCallback(() => {
@@ -105,7 +117,7 @@ export default function CreatorPage() {
 							Creator + Previewer
 						</h1>
 						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">
-							P1: Monaco Editor
+							P1: AI 对话
 						</span>
 					</div>
 					<div className="flex items-center gap-2">
@@ -129,10 +141,24 @@ export default function CreatorPage() {
 
 			{/* Main Content */}
 			<main className="flex-1 max-w-[1600px] mx-auto w-full px-4 sm:px-6 py-6">
-				<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
-					{/* Left Panel - Monaco Editor */}
-					<aside className="lg:col-span-5 space-y-4">
-						<div className="rounded-xl border bg-card shadow-sm overflow-hidden flex flex-col h-full">
+				<div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+					{/* Left Panel - ChatPanel */}
+					<aside className="lg:col-span-4 space-y-4">
+						<div className="h-[500px]">
+							<ChatPanel
+								messages={chat.messages}
+								isLoading={chat.isLoading}
+								error={chat.error}
+								onSend={(content) => chat.sendMessage(content, schemaJson ?? undefined)}
+								onStop={chat.stop}
+								onClear={chat.clear}
+							/>
+						</div>
+					</aside>
+
+					{/* Center Panel - Monaco Editor */}
+					<div className="lg:col-span-4 space-y-4">
+						<div className="rounded-xl border bg-card shadow-sm overflow-hidden flex flex-col h-[500px]">
 							<JsonEditor
 								value={editorValue}
 								onChange={setEditorValue}
@@ -151,10 +177,10 @@ export default function CreatorPage() {
 								</div>
 							)}
 						</div>
-					</aside>
+					</div>
 
 					{/* Right Panel - 表单预览 */}
-					<section className="lg:col-span-7">
+					<section className="lg:col-span-4">
 						<FormPreview schemaJson={schemaJson} />
 					</section>
 				</div>
