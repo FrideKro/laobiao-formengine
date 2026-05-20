@@ -17,17 +17,8 @@ const EXAMPLE_SCHEMA: Schema = {
 			title: "基本信息",
 			layout: 2,
 			fields: [
-				{
-					key: "applicant",
-					type: "string",
-					label: "申请人",
-					required: true,
-				},
-				{
-					key: "department",
-					type: "string",
-					label: "部门",
-				},
+				{ key: "applicant", type: "string", label: "申请人", required: true },
+				{ key: "department", type: "string", label: "部门" },
 				{
 					key: "leave_type",
 					type: "select",
@@ -39,23 +30,9 @@ const EXAMPLE_SCHEMA: Schema = {
 						{ label: "病假", value: "sick" },
 					],
 				},
-				{
-					key: "start_date",
-					type: "date",
-					label: "开始日期",
-					required: true,
-				},
-				{
-					key: "end_date",
-					type: "date",
-					label: "结束日期",
-					required: true,
-				},
-				{
-					key: "reason",
-					type: "textarea",
-					label: "请假事由",
-				},
+				{ key: "start_date", type: "date", label: "开始日期", required: true },
+				{ key: "end_date", type: "date", label: "结束日期", required: true },
+				{ key: "reason", type: "textarea", label: "请假事由" },
 			],
 		},
 	],
@@ -65,8 +42,9 @@ export default function CreatorPage() {
 	const [editorValue, setEditorValue] = useState("");
 	const [schemaJson, setSchemaJson] = useState<string | null>(null);
 	const [schemaError, setSchemaError] = useState<string | null>(null);
+	const [saveName, setSaveName] = useState("");
+	const [saveStatus, setSaveStatus] = useState<string | null>(null);
 
-	// AI 生成 Schema 时自动填入编辑器并应用预览
 	const handleAISchema = useCallback((json: string) => {
 		setEditorValue(json);
 		setSchemaJson(json);
@@ -75,7 +53,6 @@ export default function CreatorPage() {
 
 	const chat = useChat({ onSchema: handleAISchema });
 
-	// 应用 Schema（将编辑器内容提交到 FormPreview）
 	const handleApplySchema = useCallback(() => {
 		setSchemaError(null);
 		const raw = editorValue.trim();
@@ -91,58 +68,95 @@ export default function CreatorPage() {
 		}
 	}, [editorValue]);
 
-	// 重置
 	const handleReset = useCallback(() => {
 		setSchemaError(null);
 		setSchemaJson(null);
 		setEditorValue("");
+		setSaveName("");
 		chat.clear();
 	}, [chat]);
 
-	// 加载示例 Schema
 	const handleLoadExample = useCallback(() => {
 		const json = JSON.stringify(EXAMPLE_SCHEMA, null, 2);
 		setEditorValue(json);
 		setSchemaError(null);
 		setSchemaJson(json);
+		setSaveName("leave_request");
 	}, []);
+
+	const handleSave = useCallback(async () => {
+		if (!schemaJson) {
+			setSaveStatus("没有可保存的 Schema");
+			setTimeout(() => setSaveStatus(null), 2000);
+			return;
+		}
+		const name = saveName.trim() || "untitled";
+		try {
+			const schema = JSON.parse(schemaJson);
+			const res = await fetch("/api/schemas", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ name, schema }),
+			});
+			if (!res.ok) {
+				const err = await res.json().catch(() => null);
+				throw new Error(err?.error ?? `保存失败 (${res.status})`);
+			}
+			setSaveStatus("保存成功");
+			setSaveName(name);
+		} catch (e) {
+			setSaveStatus(`保存失败: ${(e as Error).message}`);
+		}
+		setTimeout(() => setSaveStatus(null), 3000);
+	}, [schemaJson, saveName]);
+
+	const handleExport = useCallback(() => {
+		if (!schemaJson) return;
+		const blob = new Blob([schemaJson], { type: "application/json" });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement("a");
+		a.href = url;
+		a.download = `${saveName || "schema"}.json`;
+		a.click();
+		URL.revokeObjectURL(url);
+	}, [schemaJson, saveName]);
 
 	return (
 		<div className="min-h-screen flex flex-col bg-background">
-			{/* Header */}
 			<header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
 				<div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
 					<div className="flex items-center gap-3">
-						<h1 className="text-lg font-semibold tracking-tight">
-							Creator + Previewer
-						</h1>
-						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">
-							P1: AI 对话
-						</span>
+						<h1 className="text-lg font-semibold tracking-tight">Creator + Previewer</h1>
+						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P1: AI 对话</span>
 					</div>
 					<div className="flex items-center gap-2">
-						<button
-							type="button"
-							onClick={handleLoadExample}
-							className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
-						>
-							加载示例
-						</button>
-						<button
-							type="button"
-							onClick={handleReset}
-							className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
-						>
-							重置
-						</button>
+						{schemaJson && (
+							<>
+								<input
+									type="text"
+									value={saveName}
+									onChange={(e) => setSaveName(e.target.value)}
+									placeholder="文件名"
+									className="w-32 text-sm bg-background border rounded-md px-2 py-1.5 outline-none focus:ring-1 focus:ring-ring"
+								/>
+								<button type="button" onClick={handleSave} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition-colors">保存</button>
+								<button type="button" onClick={handleExport} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">导出</button>
+							</>
+						)}
+						<button type="button" onClick={handleLoadExample} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">加载示例</button>
+						<button type="button" onClick={handleReset} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">重置</button>
 					</div>
 				</div>
 			</header>
 
-			{/* Main Content */}
+			{saveStatus && (
+				<div className="fixed top-20 left-1/2 -translate-x-1/2 z-[100]">
+					<div className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg shadow-lg">{saveStatus}</div>
+				</div>
+			)}
+
 			<main className="flex-1 max-w-[1600px] mx-auto w-full px-4 sm:px-6 py-6">
 				<div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-					{/* Left Panel - ChatPanel */}
 					<aside className="lg:col-span-4 space-y-4">
 						<div className="h-[500px]">
 							<ChatPanel
@@ -156,21 +170,10 @@ export default function CreatorPage() {
 						</div>
 					</aside>
 
-					{/* Center Panel - Monaco Editor */}
 					<div className="lg:col-span-4 space-y-4">
 						<div className="rounded-xl border bg-card shadow-sm overflow-hidden flex flex-col h-[500px]">
-							<JsonEditor
-								value={editorValue}
-								onChange={setEditorValue}
-								className="flex-1 flex flex-col"
-							/>
-							<button
-								type="button"
-								onClick={handleApplySchema}
-								className="mx-4 mb-4 px-4 py-2 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition-colors"
-							>
-								应用到预览
-							</button>
+							<JsonEditor value={editorValue} onChange={setEditorValue} className="flex-1 flex flex-col" />
+							<button type="button" onClick={handleApplySchema} className="mx-4 mb-4 px-4 py-2 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition-colors">应用到预览</button>
 							{schemaError && (
 								<div className="px-4 py-3 border-t border-destructive/50 bg-destructive/5">
 									<p className="text-sm text-destructive">{schemaError}</p>
@@ -179,7 +182,6 @@ export default function CreatorPage() {
 						</div>
 					</div>
 
-					{/* Right Panel - 表单预览 */}
 					<section className="lg:col-span-4">
 						<FormPreview schemaJson={schemaJson} />
 					</section>

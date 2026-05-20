@@ -2,8 +2,8 @@
 
 ## 项目当前状态
 
-- 当前阶段：P1 - Creator 对话面板
-- 当前目标：实现 ChatPanel 对话面板，集成 AI 对话功能
+- 当前阶段：P1 - Schema 存储层
+- 当前目标：实现 Schema 保存/导出功能
 - 当前负责人：AI Assistant
 - 最后更新时间：2026-05-21
 
@@ -28,6 +28,8 @@
 - **配置文件** (`config.json`) - AI 配置（支持环境变量引用）
 - **ChatPanel** (`src/app/creator/components/ChatPanel.tsx`) - 对话面板组件
 - **useChat** (`src/app/creator/hooks/useChat.ts`) - 对话逻辑 hook
+- **Schema 存储** (`src/lib/storage/`) - 存储接口 + 本地文件实现
+- **Schemas API** (`src/app/api/schemas/route.ts`) - Schema CRUD 路由
 - **开发预览页** (`src/app/page.tsx`) - 已有，用于调试
 
 ## 当前数据流
@@ -127,6 +129,9 @@ collectData() 实时采集
 - [x] 创建 ChatPanel 对话面板组件
 - [x] 创建 useChat hook（SSE 流式读取 + Schema 提取）
 - [x] 集成 ChatPanel 到 Creator 页面（三栏布局）
+- [x] 创建 SchemaStorage 接口 + LocalSchemaStorage 实现
+- [x] 创建 /api/schemas 路由（GET/POST/DELETE）
+- [x] Creator 页面集成保存/导出功能
 
 ---
 
@@ -168,6 +173,8 @@ collectData() 实时采集
 - [x] 配置文件系统（config.json + 环境变量）
 - [x] ChatPanel 对话面板组件
 - [x] useChat hook（流式对话 + Schema 自动提取）
+- [x] Schema 存储层（接口 + 本地文件 + API）
+- [x] 保存/导出功能
 
 ---
 
@@ -175,9 +182,9 @@ collectData() 实时采集
 
 - 等待下一步指示
 - 可选：实现可视化编辑器（拖拽排序）
-- 可选：实现 Schema 存储层
 - 可选：添加验证测试用例
 - 可选：优化 ChatPanel（消息持久化、历史管理）
+- 可选：实现 Schema 加载列表 UI
 
 ---
 
@@ -277,6 +284,8 @@ collectData() 实时采集
 - 创建 ChatPanel 对话面板组件
 - 创建 useChat hook（SSE 流式读取 + Schema 自动提取）
 - 重构 Creator 页面为三栏布局（对话 / 编辑 / 预览）
+- 创建 Schema 存储层（接口 + 本地文件 + API）
+- Creator 页面集成保存/导出功能
 
 ## 2026-05-20
 
@@ -316,14 +325,14 @@ collectData() 实时采集
 
 # 18. 当前建议执行命令（Suggested Next Command）
 
-Creator 对话面板已集成，建议：
+Schema 存储层已实现，建议：
 
-1. 配置 OPENAI_API_KEY 环境变量测试完整对话流程
-2. 测试 AI 生成 Schema → 自动填入编辑器 → 预览渲染
-3. 测试多轮对话（携带当前 Schema 上下文）
+1. 测试保存功能（输入 Schema → 保存 → 验证文件）
+2. 测试导出功能（下载 JSON 文件）
+3. 测试 /api/schemas GET 列表接口
 4. 如无问题，继续 P1 阶段：
     - 实现可视化编辑器（拖拽排序）
-    - 实现 Schema 存储层
+    - 添加验证测试用例
 
 禁止：
 
