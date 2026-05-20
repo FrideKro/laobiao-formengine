@@ -475,9 +475,165 @@ interface DifyConfig {
 
 ---
 
-## 待确认事项
+## 部署与配置
 
-1. **Dify API Key 管理**：是否需要支持用户配置自己的 Dify API Key？
-2. **文件存储**：Schema 文件是否需要持久化存储（数据库）？
-3. **权限控制**：是否需要用户登录和权限管理？
-4. **并发控制**：多人同时编辑如何处理？
+### Docker 部署
+
+**Dockerfile 结构**
+```dockerfile
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --only=production
+COPY . .
+RUN npm run build
+EXPOSE 3000
+CMD ["npm", "start"]
+```
+
+**Docker Compose 配置**
+```yaml
+version: '3.8'
+services:
+  creator:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - DIFY_API_URL=${DIFY_API_URL}
+      - DIFY_API_KEY=${DIFY_API_KEY}
+      - DIFY_APP_ID=${DIFY_APP_ID}
+    volumes:
+      - ./schemas:/app/public/schemas
+```
+
+### 环境变量配置
+
+| 变量名 | 说明 | 示例 |
+|--------|------|------|
+| `DIFY_API_URL` | Dify API 地址 | `https://dify.example.com/v1` |
+| `DIFY_API_KEY` | Dify API Key | `app-xxxxxxxxxxxx` |
+| `DIFY_APP_ID` | Dify 应用 ID | `xxxxxxxx-xxxx-xxxx-xxxx` |
+| `PORT` | 服务端口 | `3000`（默认） |
+
+**配置方式**
+- 开发环境：`.env.local` 文件
+- 生产环境：Docker 环境变量或 `.env` 文件
+
+### 网络部署
+
+- **内网发布**：部署在内网环境，通过内网 IP 访问
+- **IP 限制**：通过网络层或反向代理限制可访问 IP
+- **无权限控制**：暂不实现用户登录和权限管理
+
+---
+
+## 存储设计
+
+### 存储架构
+
+```
+src/lib/storage/
+├── index.ts              # 存储接口定义
+├── local-storage.ts      # 本地文件存储实现
+└── types.ts              # 存储类型定义
+```
+
+### 存储接口
+
+```typescript
+interface SchemaStorage {
+  // 保存 Schema
+  save(name: string, schema: SchemaState): Promise<void>;
+  // 读取 Schema
+  load(name: string): Promise<SchemaState>;
+  // 列出所有 Schema
+  list(): Promise<SchemaInfo[]>;
+  // 删除 Schema
+  delete(name: string): Promise<void>;
+  // 重命名 Schema
+  rename(oldName: string, newName: string): Promise<void>;
+}
+
+interface SchemaInfo {
+  name: string;
+  docType: string;
+  docTitle: string;
+  updatedAt: string;
+  createdAt: string;
+}
+```
+
+### 本地文件存储
+
+**存储位置**
+- 开发环境：`./schemas/` 目录
+- 生产环境：Docker 挂载卷 `/app/public/schemas/`
+
+**文件命名**
+```
+schemas/
+├── leave_request.json      # 请假申请表
+├── expense_report.json     # 费用报销单
+├── purchase_request.json   # 采购申请
+└── index.json              # Schema 列表索引
+```
+
+**index.json 格式**
+```json
+{
+  "schemas": [
+    {
+      "name": "leave_request",
+      "docType": "leave_request",
+      "docTitle": "请假申请表",
+      "updatedAt": "2026-05-20T10:00:00Z",
+      "createdAt": "2026-05-20T10:00:00Z"
+    }
+  ]
+}
+```
+
+### 扩展性设计
+
+**接口抽象**
+- 所有存储操作通过 `SchemaStorage` 接口
+- 本地存储是默认实现
+- 未来可添加数据库实现（PostgreSQL、MongoDB 等）
+
+**切换方式**
+```typescript
+// 环境变量控制存储类型
+const storageType = process.env.STORAGE_TYPE || 'local';
+
+const storage: SchemaStorage = storageType === 'database'
+  ? new DatabaseStorage()
+  : new LocalStorage();
+```
+
+**数据库实现预留**
+```typescript
+class DatabaseStorage implements SchemaStorage {
+  // 实现相同的接口方法
+  // 可使用 Prisma、Drizzle 等 ORM
+}
+```
+
+---
+
+## 已确认事项
+
+| 事项 | 决策 | 说明 |
+|------|------|------|
+| AI API | Dify HTTP API | 已有部署，通过环境变量配置 |
+| 部署方式 | Docker | 容器化部署，便于管理 |
+| API Key 管理 | 环境变量 | 通过 Docker 环境变量注入，用户不可修改 |
+| 存储方式 | 本地文件 | 暂用本地文件，接口抽象便于扩展 |
+| 权限控制 | 无 | 内网发布，IP 限制 |
+| 并发控制 | 无 | 暂不处理，未来可加锁机制 |
+| 文件命名 | 自动生成 + 可修改 | 默认用 docType，用户可修改文件名 |
+| 界面风格 | 简洁实用 | 功能优先，不过度设计 |
+| 预览交互 | 可填写 + 数据输出 | 完整测试能力，可查看收集的 JSON 数据 |
+| 可视化编辑器 | 完整版 | 拖拽排序、属性配置、条件规则、计算字段 |
+| 对话历史 | 单次会话 | 刷新页面清空对话，简单直接 |
+| 保存后行为 | 提供选项 | 显示成功提示，提供"继续编辑"和"查看预览"按钮 |
