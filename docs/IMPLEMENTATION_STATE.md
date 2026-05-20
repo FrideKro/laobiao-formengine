@@ -2,8 +2,8 @@
 
 ## 项目当前状态
 
-- 当前阶段：P1 - Schema 存储层
-- 当前目标：实现 Schema 保存/导出功能
+- 当前阶段：P1 - Previewer 模式切换
+- 当前目标：实现 JSON 编辑 / 表单预览模式切换
 - 当前负责人：AI Assistant
 - 最后更新时间：2026-05-21
 
@@ -30,6 +30,7 @@
 - **useChat** (`src/app/creator/hooks/useChat.ts`) - 对话逻辑 hook
 - **Schema 存储** (`src/lib/storage/`) - 存储接口 + 本地文件实现
 - **Schemas API** (`src/app/api/schemas/route.ts`) - Schema CRUD 路由
+- **PreviewerPanel** (`src/app/creator/components/Previewer/PreviewerPanel.tsx`) - 模式切换面板
 - **开发预览页** (`src/app/page.tsx`) - 已有，用于调试
 
 ## 当前数据流
@@ -132,6 +133,8 @@ collectData() 实时采集
 - [x] 创建 SchemaStorage 接口 + LocalSchemaStorage 实现
 - [x] 创建 /api/schemas 路由（GET/POST/DELETE）
 - [x] Creator 页面集成保存/导出功能
+- [x] 创建 PreviewerPanel 组件（JSON 编辑 / 表单预览模式切换）
+- [x] 重构 Creator 页面为两栏布局（对话 / Previewer）
 
 ---
 
@@ -175,13 +178,14 @@ collectData() 实时采集
 - [x] useChat hook（流式对话 + Schema 自动提取）
 - [x] Schema 存储层（接口 + 本地文件 + API）
 - [x] 保存/导出功能
+- [x] Previewer 模式切换（JSON 编辑 / 表单预览）
 
 ---
 
 # 8. 当前进行中（In Progress）
 
 - 等待下一步指示
-- 可选：实现可视化编辑器（拖拽排序）
+- 可选：实现可视化编辑器（拖拽排序）— PreviewerPanel 已预留模式切换
 - 可选：添加验证测试用例
 - 可选：优化 ChatPanel（消息持久化、历史管理）
 - 可选：实现 Schema 加载列表 UI
@@ -286,6 +290,8 @@ collectData() 实时采集
 - 重构 Creator 页面为三栏布局（对话 / 编辑 / 预览）
 - 创建 Schema 存储层（接口 + 本地文件 + API）
 - Creator 页面集成保存/导出功能
+- 创建 PreviewerPanel 组件（模式切换）
+- 重构 Creator 页面为两栏布局（对话 / Previewer）
 
 ## 2026-05-20
 

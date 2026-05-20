@@ -1,9 +1,8 @@
 "use client";
 
 import type { Schema } from "@/lib/form-engine";
-import { FormPreview } from "@/components/form-engine/FormPreview";
-import { JsonEditor } from "@/components/form-engine/JsonEditor";
 import { ChatPanel } from "./components/ChatPanel";
+import { PreviewerPanel } from "./components/Previewer/PreviewerPanel";
 import { useChat } from "./hooks/useChat";
 import { useCallback, useState } from "react";
 import "../form-engine.css";
@@ -127,7 +126,7 @@ export default function CreatorPage() {
 				<div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
 					<div className="flex items-center gap-3">
 						<h1 className="text-lg font-semibold tracking-tight">Creator + Previewer</h1>
-						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P1: AI 对话</span>
+						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P1: 模式切换</span>
 					</div>
 					<div className="flex items-center gap-2">
 						{schemaJson && (
@@ -157,8 +156,9 @@ export default function CreatorPage() {
 
 			<main className="flex-1 max-w-[1600px] mx-auto w-full px-4 sm:px-6 py-6">
 				<div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-					<aside className="lg:col-span-4 space-y-4">
-						<div className="h-[500px]">
+					{/* 左栏 - ChatPanel */}
+					<aside className="lg:col-span-5">
+						<div className="h-[600px]">
 							<ChatPanel
 								messages={chat.messages}
 								isLoading={chat.isLoading}
@@ -170,20 +170,17 @@ export default function CreatorPage() {
 						</div>
 					</aside>
 
-					<div className="lg:col-span-4 space-y-4">
-						<div className="rounded-xl border bg-card shadow-sm overflow-hidden flex flex-col h-[500px]">
-							<JsonEditor value={editorValue} onChange={setEditorValue} className="flex-1 flex flex-col" />
-							<button type="button" onClick={handleApplySchema} className="mx-4 mb-4 px-4 py-2 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition-colors">应用到预览</button>
-							{schemaError && (
-								<div className="px-4 py-3 border-t border-destructive/50 bg-destructive/5">
-									<p className="text-sm text-destructive">{schemaError}</p>
-								</div>
-							)}
+					{/* 右栏 - PreviewerPanel（JSON 编辑 + 表单预览模式切换） */}
+					<section className="lg:col-span-7">
+						<div className="h-[600px]">
+							<PreviewerPanel
+								editorValue={editorValue}
+								onEditorChange={setEditorValue}
+								schemaJson={schemaJson}
+								onApply={handleApplySchema}
+								schemaError={schemaError}
+							/>
 						</div>
-					</div>
-
-					<section className="lg:col-span-4">
-						<FormPreview schemaJson={schemaJson} />
 					</section>
 				</div>
 			</main>
