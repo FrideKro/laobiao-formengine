@@ -2,8 +2,8 @@
 
 ## 项目当前状态
 
-- 当前阶段：P1 - 核心功能已闭环
-- 当前目标：验证已有功能完整性，等待下一步指示
+- 当前阶段：P1 - 可视化编辑器
+- 当前目标：实现可视化编辑器（字段列表 + 属性编辑 + 模式切换）
 - 当前负责人：AI Assistant
 - 最后更新时间：2026-05-21
 
@@ -30,7 +30,8 @@
 - **useChat** (`src/app/creator/hooks/useChat.ts`) - 对话逻辑 hook
 - **Schema 存储** (`src/lib/storage/`) - 存储接口 + 本地文件实现
 - **Schemas API** (`src/app/api/schemas/route.ts`) - Schema CRUD 路由
-- **PreviewerPanel** (`src/app/creator/components/Previewer/PreviewerPanel.tsx`) - 模式切换面板
+- **PreviewerPanel** (`src/app/creator/components/Previewer/PreviewerPanel.tsx`) - 三模式切换面板
+- **VisualEditor** (`src/app/creator/components/Previewer/VisualEditor.tsx`) - 可视化编辑器
 - **SchemaList** (`src/app/creator/components/SchemaList.tsx`) - 已保存 Schema 列表
 - **开发预览页** (`src/app/page.tsx`) - 已有，用于调试
 
@@ -134,7 +135,8 @@ collectData() 实时采集
 - [x] 创建 SchemaStorage 接口 + LocalSchemaStorage 实现
 - [x] 创建 /api/schemas 路由（GET/POST/DELETE）
 - [x] Creator 页面集成保存/导出功能
-- [x] 创建 PreviewerPanel 组件（JSON 编辑 / 表单预览模式切换）
+- [x] 创建 PreviewerPanel 组件（可视化 / JSON / 预览三模式切换）
+- [x] 创建 VisualEditor 组件（字段列表 + 属性编辑面板）
 - [x] 重构 Creator 页面为两栏布局（对话 / Previewer）
 
 ---
@@ -179,16 +181,18 @@ collectData() 实时采集
 - [x] useChat hook（流式对话 + Schema 自动提取）
 - [x] Schema 存储层（接口 + 本地文件 + API）
 - [x] 保存/导出功能
-- [x] Previewer 模式切换（JSON 编辑 / 表单预览）
+- [x] Previewer 三模式切换（可视化 / JSON / 预览）
+- [x] 可视化编辑器（字段卡片 + 属性面板 + 分区管理）
 
 ---
 
 # 8. 当前进行中（In Progress）
 
 - 等待下一步指示
-- 可选：实现可视化编辑器（拖拽排序）— PreviewerPanel 已预留模式切换
+- 可选：实现拖拽排序（需引入 react-beautiful-dnd）
 - 可选：添加验证测试用例
 - 可选：优化 ChatPanel（消息持久化、历史管理）
+- 可选：支持嵌套字段编辑（object 类型的 children）
 
 ---
 
@@ -290,7 +294,8 @@ collectData() 实时采集
 - 重构 Creator 页面为三栏布局（对话 / 编辑 / 预览）
 - 创建 Schema 存储层（接口 + 本地文件 + API）
 - Creator 页面集成保存/导出功能
-- 创建 PreviewerPanel 组件（模式切换）
+- 创建 PreviewerPanel 组件（三模式切换）
+- 创建 VisualEditor 组件（字段列表 + 属性编辑面板）
 - 重构 Creator 页面为两栏布局（对话 / Previewer）
 
 ## 2026-05-20
@@ -331,16 +336,17 @@ collectData() 实时采集
 
 # 18. 当前建议执行命令（Suggested Next Command）
 
-P1 核心功能已闭环，建议：
+可视化编辑器已实现，建议：
 
-1. 在浏览器中测试完整流程：
-   - 点击「加载示例」→ 预览表单
-   - 编辑 JSON → 切换到预览模式查看
-   - 保存 → 「已保存」列表中可见
-   - 导出 JSON 文件
-2. 如配置了 OPENAI_API_KEY，测试 AI 对话生成 Schema
+1. 在浏览器中测试可视化编辑流程：
+   - 加载示例 → 切换到「可视化」模式
+   - 编辑字段属性（key、label、type、required）
+   - 添加/删除字段和分区
+   - 切换回 JSON 模式查看同步效果
+   - 切换到预览模式查看表单渲染
+2. 测试三种模式之间的数据同步
 3. 如无问题，可选择：
-    - 实现可视化编辑器（拖拽排序）
+    - 实现拖拽排序
     - 添加验证测试用例
     - 优化 UI 细节
 
