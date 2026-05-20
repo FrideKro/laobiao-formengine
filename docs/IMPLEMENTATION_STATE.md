@@ -31,6 +31,7 @@
 - **Schema 存储** (`src/lib/storage/`) - 存储接口 + 本地文件实现
 - **Schemas API** (`src/app/api/schemas/route.ts`) - Schema CRUD 路由
 - **PreviewerPanel** (`src/app/creator/components/Previewer/PreviewerPanel.tsx`) - 模式切换面板
+- **SchemaList** (`src/app/creator/components/SchemaList.tsx`) - 已保存 Schema 列表
 - **开发预览页** (`src/app/page.tsx`) - 已有，用于调试
 
 ## 当前数据流

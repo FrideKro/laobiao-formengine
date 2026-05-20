@@ -3,6 +3,7 @@
 import type { Schema } from "@/lib/form-engine";
 import { ChatPanel } from "./components/ChatPanel";
 import { PreviewerPanel } from "./components/Previewer/PreviewerPanel";
+import { SchemaList } from "./components/SchemaList";
 import { useChat } from "./hooks/useChat";
 import { useCallback, useState } from "react";
 import "../form-engine.css";
@@ -43,6 +44,7 @@ export default function CreatorPage() {
 	const [schemaError, setSchemaError] = useState<string | null>(null);
 	const [saveName, setSaveName] = useState("");
 	const [saveStatus, setSaveStatus] = useState<string | null>(null);
+	const [showSchemaList, setShowSchemaList] = useState(false);
 
 	const handleAISchema = useCallback((json: string) => {
 		setEditorValue(json);
@@ -120,6 +122,14 @@ export default function CreatorPage() {
 		URL.revokeObjectURL(url);
 	}, [schemaJson, saveName]);
 
+	const handleLoadSaved = useCallback((json: string, name: string) => {
+		setEditorValue(json);
+		setSchemaJson(json);
+		setSchemaError(null);
+		setSaveName(name);
+		setShowSchemaList(false);
+	}, []);
+
 	return (
 		<div className="min-h-screen flex flex-col bg-background">
 			<header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -142,6 +152,14 @@ export default function CreatorPage() {
 								<button type="button" onClick={handleExport} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">导出</button>
 							</>
 						)}
+						<div className="relative">
+							<button type="button" onClick={() => setShowSchemaList(!showSchemaList)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">已保存</button>
+							{showSchemaList && (
+								<div className="absolute right-0 top-full mt-1 w-64 bg-card border rounded-lg shadow-lg z-50 max-h-80 overflow-y-auto">
+									<SchemaList onLoad={handleLoadSaved} />
+								</div>
+							)}
+						</div>
 						<button type="button" onClick={handleLoadExample} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">加载示例</button>
 						<button type="button" onClick={handleReset} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">重置</button>
 					</div>
