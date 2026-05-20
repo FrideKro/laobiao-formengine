@@ -488,9 +488,12 @@ function FieldPropertyPanel({
 				/>
 			</div>
 			{field.type === "object" && (
-				<p className="text-xs text-muted-foreground">
-					嵌套子字段请在 JSON 编辑器中编辑
-				</p>
+				<ObjectChildrenEditor
+					sectionIdx={sectionIdx}
+					fieldIdx={fieldIdx}
+					childFields={field.children ?? []}
+					onUpdate={onUpdate}
+				/>
 			)}
 			{["select", "radio", "checkbox"].includes(field.type) && (
 				<p className="text-xs text-muted-foreground">
@@ -503,6 +506,99 @@ function FieldPropertyPanel({
 				className="w-full px-3 py-1.5 text-xs text-destructive border border-destructive rounded hover:bg-destructive/10 transition-colors"
 			>
 				删除字段
+			</button>
+		</div>
+	);
+}
+
+function ObjectChildrenEditor({
+	sectionIdx,
+	fieldIdx,
+	childFields,
+	onUpdate,
+}: {
+	sectionIdx: number;
+	fieldIdx: number;
+	childFields: FieldDef[];
+	onUpdate: (si: number, fi: number, updates: Partial<FieldDef>) => void;
+}) {
+	const handleAddChild = () => {
+		const newChild: FieldDef = {
+			key: `child_${childFields.length + 1}`,
+			type: "string",
+			label: "子字段",
+		};
+		onUpdate(sectionIdx, fieldIdx, { children: [...childFields, newChild] });
+	};
+
+	const handleRemoveChild = (childIdx: number) => {
+		onUpdate(sectionIdx, fieldIdx, {
+			children: childFields.filter((_, i) => i !== childIdx),
+		});
+	};
+
+	const handleUpdateChild = (childIdx: number, updates: Partial<FieldDef>) => {
+		onUpdate(sectionIdx, fieldIdx, {
+			children: childFields.map((c, i) =>
+				i === childIdx ? { ...c, ...updates } : c,
+			),
+		});
+	};
+
+	return (
+		<div className="space-y-2">
+			<label className="text-xs text-muted-foreground">子字段</label>
+			{childFields.map((child, ci) => (
+				<div
+					key={child.key}
+					className="flex items-center gap-1.5 p-1.5 rounded border bg-background"
+				>
+					<input
+						type="text"
+						value={child.key}
+						onChange={(e) => handleUpdateChild(ci, { key: e.target.value })}
+						className="w-16 text-[11px] bg-transparent border rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+						placeholder="key"
+					/>
+					<select
+						value={child.type}
+						onChange={(e) =>
+							handleUpdateChild(ci, {
+								type: e.target.value as FieldDef["type"],
+							})
+						}
+						className="w-16 text-[11px] bg-transparent border rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+					>
+						{FIELD_TYPES.filter((t) =>
+							["string", "number", "boolean", "date", "select"].includes(t.value),
+						).map((t) => (
+							<option key={t.value} value={t.value}>
+								{t.label}
+							</option>
+						))}
+					</select>
+					<input
+						type="text"
+						value={child.label ?? ""}
+						onChange={(e) => handleUpdateChild(ci, { label: e.target.value })}
+						className="flex-1 text-[11px] bg-transparent border rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+						placeholder="label"
+					/>
+					<button
+						type="button"
+						onClick={() => handleRemoveChild(ci)}
+						className="text-[11px] text-destructive hover:text-destructive/80 px-0.5"
+					>
+						×
+					</button>
+				</div>
+			))}
+			<button
+				type="button"
+				onClick={handleAddChild}
+				className="w-full px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground border border-dashed rounded hover:bg-accent/50 transition-colors"
+			>
+				+ 添加子字段
 			</button>
 		</div>
 	);
