@@ -26,6 +26,7 @@ function loadConfig(): AIConfig {
 	}
 
 	const ai = (fileConfig.ai ?? {}) as Record<string, unknown>;
+	const prompts = (ai.prompts ?? {}) as Record<string, unknown>;
 
 	// 解析环境变量引用 ${VAR}
 	function resolveEnvVar(val: unknown): string {
@@ -43,9 +44,9 @@ function loadConfig(): AIConfig {
 		temperature: !Number.isNaN(Number(process.env.AI_TEMPERATURE)) ? Number(process.env.AI_TEMPERATURE) : (ai.temperature as number) ?? 0.7,
 		maxTokens: !Number.isNaN(Number(process.env.AI_MAX_TOKENS)) ? Number(process.env.AI_MAX_TOKENS) : (ai.maxTokens as number) ?? 4096,
 		prompts: {
-			system: resolveEnvVar(ai.prompts?.system) ?? "",
-			generate: resolveEnvVar(ai.prompts?.generate) ?? "",
-			edit: resolveEnvVar(ai.prompts?.edit) ?? "",
+			system: resolveEnvVar(prompts.system) ?? "",
+			generate: resolveEnvVar(prompts.generate) ?? "",
+			edit: resolveEnvVar(prompts.edit) ?? "",
 		},
 	};
 }
