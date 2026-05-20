@@ -21,14 +21,13 @@
 ### 整体架构
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    Creator + Previewer                       │
-│                    (/creator 路由)                           │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
+┌────────────────────────────────────────────────────────────┐
+│                    Creator + Previewer                     │
+│                    (/creator 路由)                         │
+├────────────────────────────────────────────────────────────┤
 │  ┌─────────────────────┐  ┌─────────────────────────────┐  │
 │  │      Creator        │  │       Previewer             │  │
-│  │  (对话式 AI 交互)    │  │  (可视化 + 代码 + 预览)      │  │
+│  │  (对话式 AI 交互)   │  │  (可视化 + 代码 + 预览)     │  │
 │  │                     │  │                             │  │
 │  │  ┌───────────────┐  │  │  ┌───────────────────────┐  │  │
 │  │  │ 对话面板      │  │  │  │ 模式切换              │  │  │
@@ -37,13 +36,12 @@
 │  │  │ - 文件上传    │  │  │  │ - 表单预览            │  │  │
 │  │  └───────────────┘  │  │  └───────────────────────┘  │  │
 │  └─────────────────────┘  └─────────────────────────────┘  │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
+└────────────────────────────────────────────────────────────┘
                               │
                               ▼
                     ┌──────────────────┐
-                    │  AI API 代理      │
-                    │  (OpenAI 兼容)    │
+                    │  AI API 代理     │
+                    │  (OpenAI 兼容)   │
                     └──────────────────┘
                               │
                               ▼
@@ -74,10 +72,12 @@ src/app/
 #### 1.1 输入方式
 
 **文本输入**
+
 - 输入框：支持多行文本输入
 - 快捷提示：提供常见表单类型的快速输入模板
 
 **文件上传**
+
 - 支持格式：Word (.docx)、PDF、纯文本 (.txt)、Markdown (.md)
 - 文件大小限制：10MB
 - 上传后自动提取文本内容发送给 AI
@@ -85,6 +85,7 @@ src/app/
 #### 1.2 对话流程
 
 **初始生成流程**
+
 ```
 用户上传文档/输入需求
     ↓
@@ -98,6 +99,7 @@ AI 生成 Schema
 ```
 
 **对话编辑流程**
+
 ```
 用户：把请假类型改成下拉选择
 AI：已更新，请假类型字段已改为下拉选择
@@ -115,11 +117,13 @@ AI：已添加到请假详情分区
 #### 1.3 AI 提示词设计
 
 **系统提示词**
+
 - 角色定义：表单 Schema 生成专家
 - 能力说明：理解业务需求，生成符合 FormEngine 规范的 JSON Schema
 - 输出格式：要求输出标准 JSON 格式
 
 **上下文管理**
+
 - 维护完整的对话历史
 - 每次编辑时携带当前 Schema 状态
 - 支持多轮对话上下文
@@ -129,6 +133,7 @@ AI：已添加到请假详情分区
 #### 2.1 三种模式
 
 **可视化编辑模式**
+
 - 字段列表：以卡片形式展示所有字段
 - 拖拽排序：支持字段拖拽调整顺序
 - 属性面板：点击字段打开属性配置面板
@@ -136,6 +141,7 @@ AI：已添加到请假详情分区
 - 布局调整：支持调整分区列数（1-4 列）
 
 **JSON 代码模式**
+
 - 代码编辑器：使用 Monaco Editor 或 CodeMirror
 - 语法高亮：JSON 语法高亮
 - 格式化：一键格式化 JSON
@@ -143,6 +149,7 @@ AI：已添加到请假详情分区
 - 错误提示：显示具体的错误位置和修复建议
 
 **表单预览模式**
+
 - 实时渲染：使用 FormEngine 渲染当前 Schema
 - 交互测试：支持填写表单、测试交互逻辑
 - 数据收集：可查看收集的表单数据
@@ -158,17 +165,18 @@ AI：已添加到请假详情分区
 
 ```
 ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Creator   │ ──▶ │  Schema     │ ──▶ │  Previewer  │
-│  (AI 生成)   │     │  (状态)     │     │  (渲染)     │
+│   Creator   │ ──▶│  Schema     │ ──▶│  Previewer  │
+│  (AI 生成)  │     │  (状态)     │     │  (渲染)     │
 └─────────────┘     └─────────────┘     └─────────────┘
                           │
                           ▼
                     ┌─────────────┐
-                    │  保存/导出   │
+                    │  保存/导出  │
                     └─────────────┘
 ```
 
 **Schema 状态管理**
+
 - 使用 React Context 或 Zustand 管理 Schema 状态
 - 所有模式共享同一个 Schema 状态
 - 状态变更时自动触发重新渲染
@@ -200,19 +208,20 @@ AI：已添加到请假详情分区
 ```
 
 **环境变量支持**
+
 - 配置文件中可使用 `${ENV_VAR}` 语法引用环境变量
 - 环境变量优先级高于配置文件
 - 敏感信息（API Key）建议使用环境变量
 
 **环境变量列表**
 
-| 变量名 | 说明 | 示例 |
-|--------|------|------|
-| `AI_API_URL` | AI API 地址 | `https://api.openai.com/v1` |
-| `AI_API_KEY` | AI API Key | `sk-xxxxxxxxxxxx` |
-| `AI_MODEL` | 模型名称 | `gpt-4` |
-| `AI_TEMPERATURE` | 温度参数 | `0.7` |
-| `AI_MAX_TOKENS` | 最大 token 数 | `4096` |
+| 变量名           | 说明          | 示例                        |
+| ---------------- | ------------- | --------------------------- |
+| `AI_API_URL`     | AI API 地址   | `https://api.openai.com/v1` |
+| `AI_API_KEY`     | AI API Key    | `sk-xxxxxxxxxxxx`           |
+| `AI_MODEL`       | 模型名称      | `gpt-4`                     |
+| `AI_TEMPERATURE` | 温度参数      | `0.7`                       |
+| `AI_MAX_TOKENS`  | 最大 token 数 | `4096`                      |
 
 ### 配置优先级
 
@@ -235,10 +244,10 @@ interface AIConfig {
 function loadAIConfig(): AIConfig {
   // 1. 读取配置文件
   const fileConfig = readConfigFile('config.json');
-  
+
   // 2. 解析环境变量引用
   const resolvedConfig = resolveEnvVars(fileConfig.ai);
-  
+
   // 3. 环境变量覆盖
   return {
     provider: process.env.AI_PROVIDER || resolvedConfig.provider || 'openai',
@@ -254,17 +263,19 @@ function loadAIConfig(): AIConfig {
 ### API 调用
 
 **OpenAI 兼容协议**
+
 ```
 POST /v1/chat/completions
 ```
 
 **请求格式**
+
 ```json
 {
   "model": "gpt-4",
   "messages": [
-    {"role": "system", "content": "系统提示词（从配置读取）"},
-    {"role": "user", "content": "用户消息"}
+    { "role": "system", "content": "系统提示词（从配置读取）" },
+    { "role": "user", "content": "用户消息" }
   ],
   "temperature": 0.7,
   "max_tokens": 4096,
@@ -273,6 +284,7 @@ POST /v1/chat/completions
 ```
 
 **响应处理**
+
 - 流式响应：使用 SSE (Server-Sent Events) 接收
 - 解析响应：提取 AI 生成的 Schema JSON
 - 错误处理：处理 API 调用失败、超时等情况
@@ -280,6 +292,7 @@ POST /v1/chat/completions
 ### 提示词配置
 
 **配置文件结构**
+
 ```json
 {
   "ai": {
@@ -300,13 +313,14 @@ POST /v1/chat/completions
 
 **提示词类型**
 
-| 提示词 | 说明 | 使用场景 |
-|--------|------|----------|
-| `system` | 系统提示词 | 定义 AI 角色和能力 |
-| `generate` | 生成提示词 | 首次生成 Schema |
-| `edit` | 编辑提示词 | 修改现有 Schema |
+| 提示词     | 说明       | 使用场景           |
+| ---------- | ---------- | ------------------ |
+| `system`   | 系统提示词 | 定义 AI 角色和能力 |
+| `generate` | 生成提示词 | 首次生成 Schema    |
+| `edit`     | 编辑提示词 | 修改现有 Schema    |
 
 **默认系统提示词**
+
 ```
 你是一个表单 Schema 生成专家。你的任务是根据用户的需求描述，生成符合 FormEngine 规范的 JSON Schema。
 
@@ -352,6 +366,7 @@ POST /v1/chat/completions
 ```
 
 **提示词变量支持**
+
 - 提示词中可使用 `${variable}` 语法引用变量
 - 支持的变量：`currentSchema`（当前 Schema JSON）、`userInput`（用户输入）
 
@@ -370,17 +385,17 @@ POST /v1/chat/completions
 │     (左侧 40%)            │        (右侧 60%)               │
 │                           │                                 │
 │  ┌─────────────────────┐  │  ┌───────────────────────────┐  │
-│  │ 对话历史            │  │  │ [可视化] [JSON] [预览]     │  │
+│  │ 对话历史            │  │  │ [可视化] [JSON] [预览]    │  │
 │  │                     │  │  ├───────────────────────────┤  │
-│  │ AI: 请描述您的需求   │  │  │                           │  │
-│  │                     │  │  │   (内容区域)               │  │
+│  │ AI: 请描述您的需求  │  │  │                           │  │
+│  │                     │  │  │   (内容区域)              │  │
 │  │ 用户: 我需要...     │  │  │                           │  │
 │  │                     │  │  │                           │  │
 │  │ AI: 好的，已生成... │  │  │                           │  │
 │  │                     │  │  │                           │  │
 │  └─────────────────────┘  │  └───────────────────────────┘  │
 │  ┌─────────────────────┐  │                                 │
-│  │ [上传文件] [输入...] │  │                                 │
+│  │ [上传文件] [输入...]│  │                                 │
 │  └─────────────────────┘  │                                 │
 │                           │                                 │
 └───────────────────────────┴─────────────────────────────────┘
@@ -395,12 +410,14 @@ POST /v1/chat/completions
 ### 交互细节
 
 **Creator 区域**
+
 - 消息气泡：用户消息靠右，AI 消息靠左
 - 流式显示：AI 响应逐字显示
 - 加载状态：显示 AI 正在思考的动画
 - 文件上传：支持拖拽上传和点击上传
 
 **Previewer 区域**
+
 - 模式切换：Tab 形式切换三种模式
 - 可视化编辑：
   - 字段卡片：显示字段名、类型、是否必填
@@ -422,12 +439,14 @@ POST /v1/chat/completions
 ### 依赖库
 
 **新增依赖**
+
 - `@monaco-editor/react`：JSON 代码编辑器
 - `react-beautiful-dnd`：拖拽排序
 - `zustand`：状态管理（或使用 React Context）
 - `lucide-react`：图标库（已有）
 
 **现有依赖复用**
+
 - `FormEngine`：表单预览渲染
 - `Tailwind CSS`：样式
 - `shadcn/ui`：UI 组件
@@ -468,6 +487,7 @@ src/app/api/
 ```
 
 **代理原因**
+
 - 避免前端暴露 API Key
 - 处理 CORS 问题
 - 统一错误处理
@@ -505,12 +525,12 @@ interface ChatMessage {
 
 ```typescript
 interface AIConfig {
-  provider: string;    // AI 提供商（openai、claude 等）
-  apiUrl: string;      // API 地址
-  apiKey: string;      // API Key
-  model: string;       // 模型名称
+  provider: string; // AI 提供商（openai、claude 等）
+  apiUrl: string; // API 地址
+  apiKey: string; // API Key
+  model: string; // 模型名称
   temperature: number; // 温度参数
-  maxTokens: number;   // 最大 token 数
+  maxTokens: number; // 最大 token 数
 }
 ```
 
@@ -583,6 +603,7 @@ interface AIConfig {
 ### Docker 部署
 
 **Dockerfile 结构**
+
 ```dockerfile
 FROM node:20-alpine
 WORKDIR /app
@@ -595,13 +616,14 @@ CMD ["npm", "start"]
 ```
 
 **Docker Compose 配置**
+
 ```yaml
 version: '3.8'
 services:
   creator:
     build: .
     ports:
-      - "3000:3000"
+      - '3000:3000'
     environment:
       - AI_API_URL=${AI_API_URL}
       - AI_API_KEY=${AI_API_KEY}
@@ -613,14 +635,15 @@ services:
 
 ### 环境变量配置
 
-| 变量名 | 说明 | 示例 |
-|--------|------|------|
+| 变量名       | 说明        | 示例                        |
+| ------------ | ----------- | --------------------------- |
 | `AI_API_URL` | AI API 地址 | `https://api.openai.com/v1` |
-| `AI_API_KEY` | AI API Key | `sk-xxxxxxxxxxxx` |
-| `AI_MODEL` | 模型名称 | `gpt-4` |
-| `PORT` | 服务端口 | `3000`（默认） |
+| `AI_API_KEY` | AI API Key  | `sk-xxxxxxxxxxxx`           |
+| `AI_MODEL`   | 模型名称    | `gpt-4`                     |
+| `PORT`       | 服务端口    | `3000`（默认）              |
 
 **配置方式**
+
 - 开发环境：`.env.local` 文件
 - 生产环境：Docker 环境变量或 `.env` 文件
 
@@ -671,10 +694,12 @@ interface SchemaInfo {
 ### 本地文件存储
 
 **存储位置**
+
 - 开发环境：`./schemas/` 目录
 - 生产环境：Docker 挂载卷 `/app/public/schemas/`
 
 **文件命名**
+
 ```
 schemas/
 ├── leave_request.json      # 请假申请表
@@ -684,6 +709,7 @@ schemas/
 ```
 
 **index.json 格式**
+
 ```json
 {
   "schemas": [
@@ -701,21 +727,22 @@ schemas/
 ### 扩展性设计
 
 **接口抽象**
+
 - 所有存储操作通过 `SchemaStorage` 接口
 - 本地存储是默认实现
 - 未来可添加数据库实现（PostgreSQL、MongoDB 等）
 
 **切换方式**
+
 ```typescript
 // 环境变量控制存储类型
 const storageType = process.env.STORAGE_TYPE || 'local';
 
-const storage: SchemaStorage = storageType === 'database'
-  ? new DatabaseStorage()
-  : new LocalStorage();
+const storage: SchemaStorage = storageType === 'database' ? new DatabaseStorage() : new LocalStorage();
 ```
 
 **数据库实现预留**
+
 ```typescript
 class DatabaseStorage implements SchemaStorage {
   // 实现相同的接口方法
@@ -727,18 +754,18 @@ class DatabaseStorage implements SchemaStorage {
 
 ## 已确认事项
 
-| 事项 | 决策 | 说明 |
-|------|------|------|
-| AI API | OpenAI 兼容协议 | 通过配置文件 + 环境变量配置 |
-| 配置方式 | JSON 配置文件 | 支持 `${ENV_VAR}` 语法引用环境变量 |
-| 提示词配置 | 可配置 | 系统提示词、生成提示词、编辑提示词均可自定义 |
-| 部署方式 | Docker | 容器化部署，便于管理 |
-| 存储方式 | 本地文件 | 暂用本地文件，接口抽象便于扩展 |
-| 权限控制 | 无 | 内网发布，IP 限制 |
-| 并发控制 | 无 | 暂不处理，未来可加锁机制 |
-| 文件命名 | 自动生成 + 可修改 | 默认用 docType，用户可修改文件名 |
-| 界面风格 | 简洁实用 | 功能优先，不过度设计 |
-| 预览交互 | 可填写 + 数据输出 | 完整测试能力，可查看收集的 JSON 数据 |
-| 可视化编辑器 | 完整版 | 拖拽排序、属性配置、条件规则、计算字段 |
-| 对话历史 | 单次会话 | 刷新页面清空对话，简单直接 |
-| 保存后行为 | 提供选项 | 显示成功提示，提供"继续编辑"和"查看预览"按钮 |
+| 事项         | 决策              | 说明                                         |
+| ------------ | ----------------- | -------------------------------------------- |
+| AI API       | OpenAI 兼容协议   | 通过配置文件 + 环境变量配置                  |
+| 配置方式     | JSON 配置文件     | 支持 `${ENV_VAR}` 语法引用环境变量           |
+| 提示词配置   | 可配置            | 系统提示词、生成提示词、编辑提示词均可自定义 |
+| 部署方式     | Docker            | 容器化部署，便于管理                         |
+| 存储方式     | 本地文件          | 暂用本地文件，接口抽象便于扩展               |
+| 权限控制     | 无                | 内网发布，IP 限制                            |
+| 并发控制     | 无                | 暂不处理，未来可加锁机制                     |
+| 文件命名     | 自动生成 + 可修改 | 默认用 docType，用户可修改文件名             |
+| 界面风格     | 简洁实用          | 功能优先，不过度设计                         |
+| 预览交互     | 可填写 + 数据输出 | 完整测试能力，可查看收集的 JSON 数据         |
+| 可视化编辑器 | 完整版            | 拖拽排序、属性配置、条件规则、计算字段       |
+| 对话历史     | 单次会话          | 刷新页面清空对话，简单直接                   |
+| 保存后行为   | 提供选项          | 显示成功提示，提供"继续编辑"和"查看预览"按钮 |
