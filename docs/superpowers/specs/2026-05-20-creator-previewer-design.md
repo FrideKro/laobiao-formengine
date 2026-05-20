@@ -574,7 +574,6 @@ interface AIConfig {
 
 - [ ] 多人协作
 - [ ] Schema 版本对比
-- [ ] 自定义 AI 提示词
 - [ ] 批量导入导出
 
 ---
