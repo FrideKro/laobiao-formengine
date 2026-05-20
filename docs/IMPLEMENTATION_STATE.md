@@ -3,7 +3,7 @@
 ## 项目当前状态
 
 - 当前阶段：P1 - 可视化编辑器增强
-- 当前目标：添加验证测试用例
+- 当前目标：优化 ChatPanel 消息持久化
 - 当前负责人：AI Assistant
 - 最后更新时间：2026-05-21
 
@@ -186,13 +186,13 @@ collectData() 实时采集
 - [x] 嵌套字段编辑（object 类型 children 的增删改）
 - [x] 表格分区列编辑（ColumnPropertyPanel，支持列的增删改、width、min/max 等属性）
 - [x] Schema 验证测试用例（34 个测试，覆盖基础结构、section、field、column、嵌套递归等）
+- [x] ChatPanel 消息持久化（localStorage）+ 自动滚动
 
 ---
 
 # 8. 当前进行中（In Progress）
 
 - 等待下一步指示
-- 可选：优化 ChatPanel（消息持久化、历史管理）
 
 ---
 
@@ -301,6 +301,8 @@ collectData() 实时采集
 - 实现表格分区列编辑（ColumnPropertyPanel，支持列增删改、width、min/max 等属性）
 - 分区头部添加类型切换（普通/表格），表格分区支持 minRows/maxRows 配置
 - 添加 Schema 验证测试用例（bun:test，34 个用例覆盖所有验证规则）
+- ChatPanel 消息持久化（localStorage 自动保存/恢复）
+- ChatPanel 新消息自动滚动到底部
 
 ## 2026-05-20
 

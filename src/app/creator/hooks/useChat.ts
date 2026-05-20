@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface ChatMessage {
 	id: string;
@@ -8,16 +8,44 @@ export interface ChatMessage {
 	timestamp: number;
 }
 
+const STORAGE_KEY = "creator-chat-messages";
+
+function loadMessages(): ChatMessage[] {
+	if (typeof window === "undefined") return [];
+	try {
+		const stored = localStorage.getItem(STORAGE_KEY);
+		if (!stored) return [];
+		const parsed = JSON.parse(stored);
+		if (Array.isArray(parsed)) return parsed as ChatMessage[];
+	} catch {
+		// 忽略解析错误
+	}
+	return [];
+}
+
+function saveMessages(messages: ChatMessage[]) {
+	try {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+	} catch {
+		// localStorage 可能已满，忽略
+	}
+}
+
 interface UseChatOptions {
 	/** 收到 AI Schema 时的回调 */
 	onSchema?: (schemaJson: string) => void;
 }
 
 export function useChat({ onSchema }: UseChatOptions = {}) {
-	const [messages, setMessages] = useState<ChatMessage[]>([]);
+	const [messages, setMessages] = useState<ChatMessage[]>(loadMessages);
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const abortRef = useRef<AbortController | null>(null);
+
+	// 持久化到 localStorage
+	useEffect(() => {
+		saveMessages(messages);
+	}, [messages]);
 
 	const sendMessage = useCallback(
 		async (content: string, currentSchema?: string) => {
@@ -164,6 +192,7 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 		stop();
 		setMessages([]);
 		setError(null);
+		localStorage.removeItem(STORAGE_KEY);
 	}, [stop]);
 
 	return { messages, isLoading, error, sendMessage, stop, clear };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "../hooks/useChat";
 
 interface ChatPanelProps {
@@ -22,6 +22,11 @@ export function ChatPanel({
 }: ChatPanelProps) {
 	const [input, setInput] = useState("");
 	const messagesEndRef = useRef<HTMLDivElement>(null);
+
+	// 新消息到达时自动滚动到底部
+	useEffect(() => {
+		messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+	}, [messages]);
 
 	const handleSubmit = useCallback(
 		(e: React.FormEvent) => {
