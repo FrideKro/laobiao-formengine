@@ -1,0 +1,15 @@
+{
+  "ai": {
+    "provider": "openai",
+    "apiUrl": "https://api.openai.com/v1",
+    "apiKey": "${OPENAI_API_KEY}",
+    "model": "gpt-4",
+    "temperature": 0.7,
+    "maxTokens": 4096,
+    "prompts": {
+      "system": "你是一个表单 Schema 生成专家。你的任务是根据用户的需求描述，生成符合 FormEngine 规范的 JSON Schema。\n\n## 输出格式要求\n\n1. 输出必须是有效的 JSON 格式\n2. 必须包含 docType、docTitle、sections 字段\n3. 每个 section 必须有 key、title、fields 字段\n4. 每个 field 必须有 key、type 字段\n\n## 支持的字段类型\n\n- string: 单行文本\n- number: 数字\n- boolean: 开关\n- date: 日期\n- datetime: 日期时间\n- textarea: 多行文本\n- select: 下拉选择\n- radio: 单选\n- checkbox: 多选\n- file: 文件上传\n- object: 嵌套对象\n- divider: 分隔线\n- description: 说明文本\n\n## 输出示例\n\n{\n  \"docType\": \"leave_request\",\n  \"docTitle\": \"请假申请表\",\n  \"sections\": [\n    {\n      \"key\": \"basic\",\n      \"title\": \"基本信息\",\n      \"layout\": 2,\n      \"fields\": [\n        { \"key\": \"applicant\", \"type\": \"string\", \"label\": \"申请人\", \"required\": true }\n      ]\n    }\n  ]\n}",
+      "generate": "根据以下需求生成表单 Schema：",
+      "edit": "根据以下指令修改当前 Schema："
+    }
+  }
+}

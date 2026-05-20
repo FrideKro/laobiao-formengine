@@ -2,8 +2,8 @@
 
 ## 项目当前状态
 
-- 当前阶段：P1 - JSON 代码编辑器
-- 当前目标：集成 Monaco Editor 实现 JSON 代码编辑
+- 当前阶段：P1 - AI API 代理
+- 当前目标：实现 OpenAI 兼容的 AI API 代理路由
 - 当前负责人：AI Assistant
 - 最后更新时间：2026-05-21
 
@@ -24,6 +24,8 @@
 - **FormPreview 组件** (`src/components/form-engine/FormPreview.tsx`) - 可复用表单预览
 - **JsonEditor 组件** (`src/components/form-engine/JsonEditor.tsx`) - Monaco Editor 封装
 - **Schema 验证** (`src/lib/form-engine/validate-schema.ts`) - 结构验证
+- **AI API 代理** (`src/app/api/ai/route.ts`) - OpenAI 兼容协议代理
+- **配置文件** (`config.json`) - AI 配置（支持环境变量引用）
 - **开发预览页** (`src/app/page.tsx`) - 已有，用于调试
 
 ## 当前数据流
@@ -117,6 +119,9 @@ collectData() 实时采集
 - [x] 在 creator/page.tsx 中集成 JsonEditor 替换 textarea
 - [x] 实现格式化功能（Monaco 内置 formatDocument）
 - [x] 实现实时 Schema 结构验证
+- [x] 创建 AI API 代理路由（/api/ai）
+- [x] 实现配置文件读取 + 环境变量覆盖
+- [x] 实现 SSE 流式响应代理
 
 ---
 
@@ -154,17 +159,18 @@ collectData() 实时采集
 - [x] 集成 Monaco Editor（JsonEditor 组件）
 - [x] 实时 Schema 结构验证
 - [x] JSON 格式化功能
+- [x] AI API 代理路由（/api/ai，OpenAI 兼容）
+- [x] 配置文件系统（config.json + 环境变量）
 
 ---
 
 # 8. 当前进行中（In Progress）
 
 - 等待下一步指示
+- 可选：实现 Creator 对话面板（ChatPanel）
 - 可选：实现可视化编辑器（拖拽排序）
-- 可选：实现 AI API 代理
 - 可选：实现 Schema 存储层
 - 可选：添加验证测试用例
-- 可选：优化验证性能（避免深层嵌套时的性能问题）
 
 ---
 
@@ -258,6 +264,9 @@ collectData() 实时采集
 - 替换 textarea 为 Monaco Editor，提供语法高亮、行号、格式化
 - 实现实时 Schema 结构验证（编辑时即时反馈）
 - 修复 FormPreview 验证通过时未清除错误消息的 bug
+- 创建 AI API 代理路由 (`src/app/api/ai/route.ts`)
+- 实现配置文件系统 (`config.json`)，支持 `${ENV_VAR}` 环境变量引用
+- 实现 SSE 流式响应代理
 
 ## 2026-05-20
 
@@ -297,14 +306,13 @@ collectData() 实时采集
 
 # 18. 当前建议执行命令（Suggested Next Command）
 
-Monaco Editor 已集成，建议：
+AI API 代理已创建，建议：
 
-1. 在浏览器中测试 Monaco Editor 功能（语法高亮、格式化、实时验证）
-2. 测试「加载示例」→ 编辑 → 「应用到预览」完整流程
-3. 测试实时 Schema 验证（修改 JSON 后观察验证错误）
-4. 如无问题，继续 P1 阶段：
+1. 配置 OPENAI_API_KEY 环境变量测试 API 代理
+2. 测试流式响应是否正常工作
+3. 如无问题，继续 P1 阶段：
+    - 实现 Creator 对话面板（ChatPanel）
     - 实现可视化编辑器（拖拽排序）
-    - 实现 AI API 代理
     - 实现 Schema 存储层
 
 禁止：
