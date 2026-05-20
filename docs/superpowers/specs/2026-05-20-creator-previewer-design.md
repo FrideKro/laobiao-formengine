@@ -175,25 +175,95 @@ AI：已添加到请假详情分区
 
 ---
 
-## Dify 集成
+## AI 集成
 
-### API 配置
+### 配置方式
 
-**Dify 应用类型**：对话型应用
+**配置文件**：`config.json`（项目根目录）
 
-**API 端点**
+```json
+{
+  "ai": {
+    "provider": "openai",
+    "apiUrl": "https://api.openai.com/v1",
+    "apiKey": "${OPENAI_API_KEY}",
+    "model": "gpt-4",
+    "temperature": 0.7,
+    "maxTokens": 4096
+  }
+}
 ```
-POST /v1/chat-messages
+
+**环境变量支持**
+- 配置文件中可使用 `${ENV_VAR}` 语法引用环境变量
+- 环境变量优先级高于配置文件
+- 敏感信息（API Key）建议使用环境变量
+
+**环境变量列表**
+
+| 变量名 | 说明 | 示例 |
+|--------|------|------|
+| `AI_API_URL` | AI API 地址 | `https://api.openai.com/v1` |
+| `AI_API_KEY` | AI API Key | `sk-xxxxxxxxxxxx` |
+| `AI_MODEL` | 模型名称 | `gpt-4` |
+| `AI_TEMPERATURE` | 温度参数 | `0.7` |
+| `AI_MAX_TOKENS` | 最大 token 数 | `4096` |
+
+### 配置优先级
+
+1. 环境变量（最高优先级）
+2. 配置文件中的值
+3. 默认值（最低优先级）
+
+### 配置加载逻辑
+
+```typescript
+interface AIConfig {
+  provider: string;
+  apiUrl: string;
+  apiKey: string;
+  model: string;
+  temperature: number;
+  maxTokens: number;
+}
+
+function loadAIConfig(): AIConfig {
+  // 1. 读取配置文件
+  const fileConfig = readConfigFile('config.json');
+  
+  // 2. 解析环境变量引用
+  const resolvedConfig = resolveEnvVars(fileConfig.ai);
+  
+  // 3. 环境变量覆盖
+  return {
+    provider: process.env.AI_PROVIDER || resolvedConfig.provider || 'openai',
+    apiUrl: process.env.AI_API_URL || resolvedConfig.apiUrl,
+    apiKey: process.env.AI_API_KEY || resolvedConfig.apiKey,
+    model: process.env.AI_MODEL || resolvedConfig.model || 'gpt-4',
+    temperature: Number(process.env.AI_TEMPERATURE) || resolvedConfig.temperature || 0.7,
+    maxTokens: Number(process.env.AI_MAX_TOKENS) || resolvedConfig.maxTokens || 4096,
+  };
+}
+```
+
+### API 调用
+
+**OpenAI 兼容协议**
+```
+POST /v1/chat/completions
 ```
 
 **请求格式**
 ```json
 {
-  "inputs": {},
-  "query": "用户输入的消息",
-  "response_mode": "streaming",
-  "conversation_id": "对话ID（可选）",
-  "user": "用户标识"
+  "model": "gpt-4",
+  "messages": [
+    {"role": "system", "content": "系统提示词"},
+    {"role": "user", "content": "用户消息"}
+  ],
+  "temperature": 0.7,
+  "max_tokens": 4096,
+  "stream": true
 }
 ```
 
@@ -202,9 +272,8 @@ POST /v1/chat-messages
 - 解析响应：提取 AI 生成的 Schema JSON
 - 错误处理：处理 API 调用失败、超时等情况
 
-### Dify 应用配置建议
+### 系统提示词
 
-**系统提示词**
 ```
 你是一个表单 Schema 生成专家。你的任务是根据用户的需求描述，生成符合 FormEngine 规范的 JSON Schema。
 
@@ -250,10 +319,6 @@ POST /v1/chat-messages
   ]
 }
 ```
-
-**变量配置**
-- 无输入变量（通过 query 传递需求）
-- 对话历史自动维护
 
 ---
 
@@ -352,25 +417,26 @@ src/app/creator/
 │   │   └── FormPreview.tsx     # 表单预览
 │   └── shared/
 │       ├── SchemaContext.tsx   # Schema 状态管理
-│       └── DifyClient.ts      # Dify API 客户端
+│       └── AIClient.ts        # AI API 客户端
 └── hooks/
     ├── useChat.ts              # 对话逻辑
     ├── useSchema.ts            # Schema 操作
-    └── useDify.ts              # Dify API 调用
+    └── useAI.ts                # AI API 调用
 ```
 
 ### API 路由
 
 ```
 src/app/api/
-└── dify/
-    └── route.ts                # Dify API 代理
+└── ai/
+    └── route.ts                # AI API 代理
 ```
 
 **代理原因**
-- 避免前端暴露 Dify API Key
+- 避免前端暴露 API Key
 - 处理 CORS 问题
 - 统一错误处理
+- 支持流式响应
 
 ---
 
@@ -400,13 +466,16 @@ interface ChatMessage {
 }
 ```
 
-### Dify 配置
+### AI 配置
 
 ```typescript
-interface DifyConfig {
-  apiUrl: string;      // Dify API 地址
-  apiKey: string;      // Dify API Key
-  appId: string;       // Dify 应用 ID
+interface AIConfig {
+  provider: string;    // AI 提供商（openai、claude 等）
+  apiUrl: string;      // API 地址
+  apiKey: string;      // API Key
+  model: string;       // 模型名称
+  temperature: number; // 温度参数
+  maxTokens: number;   // 最大 token 数
 }
 ```
 
@@ -500,20 +569,21 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - DIFY_API_URL=${DIFY_API_URL}
-      - DIFY_API_KEY=${DIFY_API_KEY}
-      - DIFY_APP_ID=${DIFY_APP_ID}
+      - AI_API_URL=${AI_API_URL}
+      - AI_API_KEY=${AI_API_KEY}
+      - AI_MODEL=${AI_MODEL}
     volumes:
       - ./schemas:/app/public/schemas
+      - ./config.json:/app/config.json
 ```
 
 ### 环境变量配置
 
 | 变量名 | 说明 | 示例 |
 |--------|------|------|
-| `DIFY_API_URL` | Dify API 地址 | `https://dify.example.com/v1` |
-| `DIFY_API_KEY` | Dify API Key | `app-xxxxxxxxxxxx` |
-| `DIFY_APP_ID` | Dify 应用 ID | `xxxxxxxx-xxxx-xxxx-xxxx` |
+| `AI_API_URL` | AI API 地址 | `https://api.openai.com/v1` |
+| `AI_API_KEY` | AI API Key | `sk-xxxxxxxxxxxx` |
+| `AI_MODEL` | 模型名称 | `gpt-4` |
 | `PORT` | 服务端口 | `3000`（默认） |
 
 **配置方式**
@@ -625,9 +695,9 @@ class DatabaseStorage implements SchemaStorage {
 
 | 事项 | 决策 | 说明 |
 |------|------|------|
-| AI API | Dify HTTP API | 已有部署，通过环境变量配置 |
+| AI API | OpenAI 兼容协议 | 通过配置文件 + 环境变量配置 |
+| 配置方式 | JSON 配置文件 | 支持 `${ENV_VAR}` 语法引用环境变量 |
 | 部署方式 | Docker | 容器化部署，便于管理 |
-| API Key 管理 | 环境变量 | 通过 Docker 环境变量注入，用户不可修改 |
 | 存储方式 | 本地文件 | 暂用本地文件，接口抽象便于扩展 |
 | 权限控制 | 无 | 内网发布，IP 限制 |
 | 并发控制 | 无 | 暂不处理，未来可加锁机制 |
