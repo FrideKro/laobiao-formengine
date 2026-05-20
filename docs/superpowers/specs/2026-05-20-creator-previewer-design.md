@@ -189,7 +189,12 @@ AI：已添加到请假详情分区
     "apiKey": "${OPENAI_API_KEY}",
     "model": "gpt-4",
     "temperature": 0.7,
-    "maxTokens": 4096
+    "maxTokens": 4096,
+    "prompts": {
+      "system": "你是一个表单 Schema 生成专家...",
+      "generate": "根据以下需求生成表单 Schema：",
+      "edit": "根据以下指令修改当前 Schema："
+    }
   }
 }
 ```
@@ -258,7 +263,7 @@ POST /v1/chat/completions
 {
   "model": "gpt-4",
   "messages": [
-    {"role": "system", "content": "系统提示词"},
+    {"role": "system", "content": "系统提示词（从配置读取）"},
     {"role": "user", "content": "用户消息"}
   ],
   "temperature": 0.7,
@@ -272,8 +277,36 @@ POST /v1/chat/completions
 - 解析响应：提取 AI 生成的 Schema JSON
 - 错误处理：处理 API 调用失败、超时等情况
 
-### 系统提示词
+### 提示词配置
 
+**配置文件结构**
+```json
+{
+  "ai": {
+    "provider": "openai",
+    "apiUrl": "https://api.openai.com/v1",
+    "apiKey": "${OPENAI_API_KEY}",
+    "model": "gpt-4",
+    "temperature": 0.7,
+    "maxTokens": 4096,
+    "prompts": {
+      "system": "你是一个表单 Schema 生成专家...",
+      "generate": "根据以下需求生成表单 Schema：",
+      "edit": "根据以下指令修改当前 Schema："
+    }
+  }
+}
+```
+
+**提示词类型**
+
+| 提示词 | 说明 | 使用场景 |
+|--------|------|----------|
+| `system` | 系统提示词 | 定义 AI 角色和能力 |
+| `generate` | 生成提示词 | 首次生成 Schema |
+| `edit` | 编辑提示词 | 修改现有 Schema |
+
+**默认系统提示词**
 ```
 你是一个表单 Schema 生成专家。你的任务是根据用户的需求描述，生成符合 FormEngine 规范的 JSON Schema。
 
@@ -300,10 +333,9 @@ POST /v1/chat/completions
 - divider: 分隔线
 - description: 说明文本
 
-## 示例
+## 输出示例
 
-用户：我需要一个请假申请表
-你：{
+{
   "docType": "leave_request",
   "docTitle": "请假申请表",
   "sections": [
@@ -312,13 +344,16 @@ POST /v1/chat/completions
       "title": "基本信息",
       "layout": 2,
       "fields": [
-        { "key": "applicant", "type": "string", "label": "申请人", "required": true },
-        ...
+        { "key": "applicant", "type": "string", "label": "申请人", "required": true }
       ]
     }
   ]
 }
 ```
+
+**提示词变量支持**
+- 提示词中可使用 `${variable}` 语法引用变量
+- 支持的变量：`currentSchema`（当前 Schema JSON）、`userInput`（用户输入）
 
 ---
 
@@ -697,6 +732,7 @@ class DatabaseStorage implements SchemaStorage {
 |------|------|------|
 | AI API | OpenAI 兼容协议 | 通过配置文件 + 环境变量配置 |
 | 配置方式 | JSON 配置文件 | 支持 `${ENV_VAR}` 语法引用环境变量 |
+| 提示词配置 | 可配置 | 系统提示词、生成提示词、编辑提示词均可自定义 |
 | 部署方式 | Docker | 容器化部署，便于管理 |
 | 存储方式 | 本地文件 | 暂用本地文件，接口抽象便于扩展 |
 | 权限控制 | 无 | 内网发布，IP 限制 |
