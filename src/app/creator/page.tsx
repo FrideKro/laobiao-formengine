@@ -184,6 +184,7 @@ export default function CreatorPage() {
 								onSend={(content) => chat.sendMessage(content, schemaJson ?? undefined)}
 								onStop={chat.stop}
 								onClear={chat.clear}
+								onLoadSchema={handleAISchema}
 							/>
 						</div>
 					</aside>

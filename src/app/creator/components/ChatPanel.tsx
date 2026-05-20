@@ -10,6 +10,7 @@ interface ChatPanelProps {
 	onSend: (content: string) => void;
 	onStop: () => void;
 	onClear: () => void;
+	onLoadSchema?: (schemaJson: string) => void;
 }
 
 export function ChatPanel({
@@ -19,6 +20,7 @@ export function ChatPanel({
 	onSend,
 	onStop,
 	onClear,
+	onLoadSchema,
 }: ChatPanelProps) {
 	const [input, setInput] = useState("");
 	const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -26,7 +28,7 @@ export function ChatPanel({
 	// 新消息到达时自动滚动到底部
 	useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-	}, [messages]);
+	}, [messages.length]);
 
 	const handleSubmit = useCallback(
 		(e: React.FormEvent) => {
@@ -98,10 +100,10 @@ export function ChatPanel({
 							{msg.schema && (
 								<button
 									type="button"
-									onClick={() => onSend("")}
+									onClick={() => onLoadSchema?.(msg.schema!)}
 									className="mt-2 text-xs underline opacity-80 hover:opacity-100"
 								>
-									已生成 Schema，点击查看
+									已生成 Schema，点击应用
 								</button>
 							)}
 						</div>
