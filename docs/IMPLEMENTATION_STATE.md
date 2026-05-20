@@ -303,6 +303,9 @@ collectData() 实时采集
 - 添加 Schema 验证测试用例（bun:test，34 个用例覆盖所有验证规则）
 - ChatPanel 消息持久化（localStorage 自动保存/恢复）
 - ChatPanel 新消息自动滚动到底部
+- 修复 Schema 按钮发送空消息的 bug（改为 onLoadSchema 回调）
+- 兼容 sensenova 的 reasoning 字段格式（SSE 流解析）
+- 修复 AI 配置中 NaN fallback bug（temperature/maxTokens）
 
 ## 2026-05-20
 
