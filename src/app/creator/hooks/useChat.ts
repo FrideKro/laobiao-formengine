@@ -129,7 +129,9 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 
 						try {
 							const parsed = JSON.parse(data);
-							const delta = parsed.choices?.[0]?.delta?.content;
+							const delta =
+								parsed.choices?.[0]?.delta?.content ??
+								parsed.choices?.[0]?.delta?.reasoning;
 							if (delta) {
 								fullContent += delta;
 								setMessages((prev) =>
