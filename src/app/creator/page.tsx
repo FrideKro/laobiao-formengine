@@ -287,10 +287,10 @@ export default function CreatorPage() {
 	return (
 		<div className="min-h-screen flex flex-col bg-background">
 			<header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-				<div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+				<div className="px-4 sm:px-6 h-14 flex items-center justify-between">
 					<div className="flex items-center gap-3">
 						<h1 className="text-lg font-semibold tracking-tight">Creator + Previewer</h1>
-						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P4: 高级功能</span>
+						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P5: 体验优化</span>
 					</div>
 					<div className="flex items-center gap-2">
 						{schemaJson && (
@@ -354,11 +354,11 @@ export default function CreatorPage() {
 				</div>
 			)}
 
-			<main className="flex-1 max-w-[1600px] mx-auto w-full px-4 sm:px-6 py-6">
-				<div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+			<main className="flex-1 w-full px-4 sm:px-6 py-4 min-h-0">
+				<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[calc(100vh-4.5rem)]">
 					{/* 左栏 - ChatPanel */}
-					<aside className="lg:col-span-5">
-						<div className="h-[600px]">
+					<aside className="lg:col-span-5 min-h-0">
+						<div className="h-full">
 							<ChatPanel
 								messages={chat.messages}
 								isLoading={chat.isLoading}
@@ -371,8 +371,8 @@ export default function CreatorPage() {
 					</aside>
 
 					{/* 右栏 - PreviewerPanel（JSON 编辑 + 表单预览模式切换） */}
-					<section className="lg:col-span-7">
-						<div className="h-[600px]">
+					<section className="lg:col-span-7 min-h-0">
+						<div className="h-full">
 							<PreviewerPanel
 								editorValue={editorValue}
 								onEditorChange={setEditorValue}
