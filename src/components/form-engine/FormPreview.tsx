@@ -16,6 +16,10 @@ interface FormPreviewProps {
 	onDataChange?: (data: string) => void;
 	/** 字段点击回调 */
 	onFieldClick?: (fieldKey: string) => void;
+	/** 显示表单预览区，默认 true */
+	showForm?: boolean;
+	/** 显示数据输出区，默认 true */
+	showData?: boolean;
 	/** 额外的 CSS 类名 */
 	className?: string;
 }
@@ -25,6 +29,8 @@ export function FormPreview({
 	onError,
 	onDataChange,
 	onFieldClick,
+	showForm = true,
+	showData = true,
 	className,
 }: FormPreviewProps) {
 	const outputRef = useRef<HTMLTextAreaElement>(null);
@@ -168,8 +174,8 @@ export function FormPreview({
 
 	return (
 		<div className={className}>
-			{/* 表单渲染区 */}
-			<div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+			{/* 表单渲染区：按 showForm 控制可见性，始终在 DOM 中供 FormEngine 初始化 */}
+			<div className={showForm ? "rounded-xl border bg-card shadow-sm overflow-hidden" : "hidden"}>
 				<div className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/50">
 					<span className="w-2 h-2 rounded-full bg-sky-500" />
 					<span className="text-sm font-semibold">表单预览</span>
@@ -215,8 +221,8 @@ export function FormPreview({
 				)}
 			</div>
 
-			{/* 数据输出区 */}
-			<div className="rounded-xl border bg-card shadow-sm overflow-hidden mt-4">
+			{/* 数据输出区：按 showData 控制可见性，始终渲染 textarea 供 FormEngine 写入 */}
+			<div className={showData ? "rounded-xl border bg-card shadow-sm overflow-hidden" : "hidden"}>
 				<div className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/50">
 					<span className="w-2 h-2 rounded-full bg-amber-500" />
 					<span className="text-sm font-semibold">表单数据</span>

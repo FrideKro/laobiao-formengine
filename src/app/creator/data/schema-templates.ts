@@ -21,7 +21,12 @@ export const schemaTemplates: SchemaTemplate[] = [
 					title: "基本信息",
 					layout: 2,
 					fields: [
-						{ key: "applicant", type: "string", label: "申请人", required: true },
+						{
+							key: "applicant",
+							type: "string",
+							label: "申请人",
+							required: true,
+						},
 						{ key: "department", type: "string", label: "部门" },
 						{
 							key: "leave_type",
@@ -36,8 +41,18 @@ export const schemaTemplates: SchemaTemplate[] = [
 								{ label: "产假", value: "maternity" },
 							],
 						},
-						{ key: "start_date", type: "date", label: "开始日期", required: true },
-						{ key: "end_date", type: "date", label: "结束日期", required: true },
+						{
+							key: "start_date",
+							type: "date",
+							label: "开始日期",
+							required: true,
+						},
+						{
+							key: "end_date",
+							type: "date",
+							label: "结束日期",
+							required: true,
+						},
 						{ key: "reason", type: "textarea", label: "请假事由" },
 					],
 				},
@@ -57,9 +72,19 @@ export const schemaTemplates: SchemaTemplate[] = [
 					title: "申请人信息",
 					layout: 2,
 					fields: [
-						{ key: "applicant", type: "string", label: "申请人", required: true },
+						{
+							key: "applicant",
+							type: "string",
+							label: "申请人",
+							required: true,
+						},
 						{ key: "department", type: "string", label: "部门" },
-						{ key: "apply_date", type: "date", label: "申请日期", required: true },
+						{
+							key: "apply_date",
+							type: "date",
+							label: "申请日期",
+							required: true,
+						},
 					],
 				},
 				{
@@ -80,7 +105,14 @@ export const schemaTemplates: SchemaTemplate[] = [
 							],
 						},
 						{ key: "description", type: "string", label: "说明" },
-						{ key: "amount", type: "number", label: "金额", required: true, min: 0, precision: 2 },
+						{
+							key: "amount",
+							type: "number",
+							label: "金额",
+							required: true,
+							min: 0,
+							precision: 2,
+						},
 					],
 					summary: {
 						total: { label: "合计", sum: "amount", precision: 2 },
@@ -91,7 +123,12 @@ export const schemaTemplates: SchemaTemplate[] = [
 					title: "报销汇总",
 					layout: 2,
 					fields: [
-						{ key: "total_amount", type: "number", label: "总金额", readonly: true },
+						{
+							key: "total_amount",
+							type: "number",
+							label: "总金额",
+							readonly: true,
+						},
 						{ key: "remark", type: "textarea", label: "备注" },
 					],
 				},
@@ -111,9 +148,19 @@ export const schemaTemplates: SchemaTemplate[] = [
 					title: "基本信息",
 					layout: 2,
 					fields: [
-						{ key: "applicant", type: "string", label: "申请人", required: true },
+						{
+							key: "applicant",
+							type: "string",
+							label: "申请人",
+							required: true,
+						},
 						{ key: "department", type: "string", label: "部门" },
-						{ key: "apply_date", type: "date", label: "申请日期", required: true },
+						{
+							key: "apply_date",
+							type: "date",
+							label: "申请日期",
+							required: true,
+						},
 						{
 							key: "urgency",
 							type: "radio",
@@ -134,8 +181,20 @@ export const schemaTemplates: SchemaTemplate[] = [
 						{ key: "name", type: "string", label: "物品名称", required: true },
 						{ key: "spec", type: "string", label: "规格型号" },
 						{ key: "unit", type: "string", label: "单位" },
-						{ key: "quantity", type: "number", label: "数量", required: true, min: 1 },
-						{ key: "unit_price", type: "number", label: "单价", min: 0, precision: 2 },
+						{
+							key: "quantity",
+							type: "number",
+							label: "数量",
+							required: true,
+							min: 1,
+						},
+						{
+							key: "unit_price",
+							type: "number",
+							label: "单价",
+							min: 0,
+							precision: 2,
+						},
 						{ key: "purpose", type: "string", label: "用途说明" },
 					],
 				},
@@ -144,7 +203,13 @@ export const schemaTemplates: SchemaTemplate[] = [
 					title: "审批信息",
 					layout: 2,
 					fields: [
-						{ key: "total_budget", type: "number", label: "预算总额", min: 0, precision: 2 },
+						{
+							key: "total_budget",
+							type: "number",
+							label: "预算总额",
+							min: 0,
+							precision: 2,
+						},
 						{ key: "remark", type: "textarea", label: "备注" },
 					],
 				},

@@ -67,7 +67,11 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 			apiMessages: Array<{ role: string; content: string }>,
 			signal: AbortSignal,
 			existingMsgId?: string,
-		): Promise<{ msgId: string; fullContent: string; schemaJson: string | null }> => {
+		): Promise<{
+			msgId: string;
+			fullContent: string;
+			schemaJson: string | null;
+		}> => {
 			// 创建或复用 assistant 消息
 			let msgId = existingMsgId ?? "";
 			if (!existingMsgId) {
@@ -87,7 +91,12 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 				setMessages((prev) =>
 					prev.map((m) =>
 						m.id === existingMsgId
-							? { ...m, content: "", reasoning: undefined, schemaStatus: "retrying" as const }
+							? {
+									...m,
+									content: "",
+									reasoning: undefined,
+									schemaStatus: "retrying" as const,
+								}
 							: m,
 					),
 				);
@@ -133,9 +142,7 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 							fullReasoning += delta.reasoning;
 							setMessages((prev) =>
 								prev.map((m) =>
-									m.id === msgId
-										? { ...m, reasoning: fullReasoning }
-										: m,
+									m.id === msgId ? { ...m, reasoning: fullReasoning } : m,
 								),
 							);
 						}
@@ -143,9 +150,7 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 							fullContent += delta.content;
 							setMessages((prev) =>
 								prev.map((m) =>
-									m.id === msgId
-										? { ...m, content: fullContent }
-										: m,
+									m.id === msgId ? { ...m, content: fullContent } : m,
 								),
 							);
 						}
@@ -210,7 +215,13 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 				if (result.schemaJson) {
 					let errors = validateSchema(JSON.parse(result.schemaJson));
 
-					for (let retry = 0; retry < MAX_SCHEMA_RETRIES && errors.length > 0 && !controller.signal.aborted; retry++) {
+					for (
+						let retry = 0;
+						retry < MAX_SCHEMA_RETRIES &&
+						errors.length > 0 &&
+						!controller.signal.aborted;
+						retry++
+					) {
 						const errorText = errors
 							.map((e) => `${e.path}: ${e.message}`)
 							.join("\n");
@@ -234,7 +245,11 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 						);
 
 						// 复用同一条 assistant 消息
-						result = await doFetch(apiMessages, controller.signal, result.msgId);
+						result = await doFetch(
+							apiMessages,
+							controller.signal,
+							result.msgId,
+						);
 
 						if (!result.schemaJson) break;
 						errors = validateSchema(JSON.parse(result.schemaJson));

@@ -1,24 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-	DndContext,
 	closestCenter,
+	DndContext,
+	type DragEndEvent,
 	KeyboardSensor,
 	PointerSensor,
 	useSensor,
 	useSensors,
-	type DragEndEvent,
 } from "@dnd-kit/core";
 import {
+	arrayMove,
 	SortableContext,
 	sortableKeyboardCoordinates,
 	useSortable,
 	verticalListSortingStrategy,
-	arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { Schema, Section, FieldDef, ColumnDef, RuleDef, CalculationDef } from "@/lib/form-engine";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CalculationDef, ColumnDef, FieldDef, RuleDef, Schema, Section } from "@/lib/form-engine";
 import { validateSchema } from "@/lib/form-engine/validate-schema";
 
 interface VisualEditorProps {
