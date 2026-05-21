@@ -930,9 +930,12 @@ function FieldPropertyPanel({
 				/>
 			)}
 			{["select", "radio", "checkbox"].includes(field.type) && (
-				<p className="text-xs text-muted-foreground">
-					选项配置请在 JSON 编辑器中编辑
-				</p>
+				<OptionsEditor
+					sectionIdx={sectionIdx}
+					fieldIdx={fieldIdx}
+					options={field.options ?? []}
+					onUpdate={onUpdate}
+				/>
 			)}
 			<div className="flex gap-2">
 				<button
@@ -1042,6 +1045,71 @@ function ObjectChildrenEditor({
 				className="w-full px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground border border-dashed rounded hover:bg-accent/50 transition-colors"
 			>
 				+ 添加子字段
+			</button>
+		</div>
+	);
+}
+
+function OptionsEditor({
+	sectionIdx,
+	fieldIdx,
+	options,
+	onUpdate,
+}: {
+	sectionIdx: number;
+	fieldIdx: number;
+	options: { label: string; value: string | number }[];
+	onUpdate: (si: number, fi: number, updates: Partial<FieldDef>) => void;
+}) {
+	const handleAdd = () => {
+		const newOpt = { label: `选项${options.length + 1}`, value: `opt${options.length + 1}` };
+		onUpdate(sectionIdx, fieldIdx, { options: [...options, newOpt] });
+	};
+
+	const handleRemove = (oi: number) => {
+		onUpdate(sectionIdx, fieldIdx, { options: options.filter((_, i) => i !== oi) });
+	};
+
+	const handleUpdate = (oi: number, updates: Partial<{ label: string; value: string | number }>) => {
+		onUpdate(sectionIdx, fieldIdx, {
+			options: options.map((o, i) => (i === oi ? { ...o, ...updates } : o)),
+		});
+	};
+
+	return (
+		<div className="space-y-1.5">
+			<span className="text-xs text-muted-foreground">选项</span>
+			{options.map((opt, oi) => (
+				<div key={String(opt.value)} className="flex items-center gap-1">
+					<input
+						type="text"
+						value={opt.label}
+						onChange={(e) => handleUpdate(oi, { label: e.target.value })}
+						placeholder="label"
+						className="flex-1 text-[11px] bg-background border rounded px-1.5 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+					/>
+					<input
+						type="text"
+						value={opt.value}
+						onChange={(e) => handleUpdate(oi, { value: e.target.value })}
+						placeholder="value"
+						className="flex-1 text-[11px] bg-background border rounded px-1.5 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+					/>
+					<button
+						type="button"
+						onClick={() => handleRemove(oi)}
+						className="text-[11px] text-destructive hover:text-destructive/80 px-0.5 shrink-0"
+					>
+						×
+					</button>
+				</div>
+			))}
+			<button
+				type="button"
+				onClick={handleAdd}
+				className="w-full px-2 py-1 text-[11px] text-muted-foreground hover:text-foreground border border-dashed rounded hover:bg-accent/50 transition-colors"
+			>
+				+ 添加选项
 			</button>
 		</div>
 	);
