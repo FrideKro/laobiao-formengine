@@ -1514,6 +1514,26 @@ function ColumnPropertyPanel({
 					</div>
 				</div>
 			)}
+			{column.type === "number" && (
+				<div className="flex gap-2">
+					<div className="flex-1">
+						<label htmlFor={`${cid}-step`} className="text-xs text-muted-foreground">step</label>
+						<input id={`${cid}-step`} type="number" value={column.step ?? ""} onChange={(e) => onUpdate(sectionIdx, colIdx, { step: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" />
+					</div>
+					<div className="flex-1">
+						<label htmlFor={`${cid}-prec`} className="text-xs text-muted-foreground">precision</label>
+						<input id={`${cid}-prec`} type="number" value={column.precision ?? ""} onChange={(e) => onUpdate(sectionIdx, colIdx, { precision: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" />
+					</div>
+				</div>
+			)}
+			{["select", "radio", "checkbox"].includes(column.type) && (
+				<OptionsEditor
+					sectionIdx={sectionIdx}
+					fieldIdx={colIdx}
+					options={column.options ?? []}
+					onUpdate={(si, ci, updates) => onUpdate(si, ci, updates as Partial<ColumnDef>)}
+				/>
+			)}
 			<button
 				type="button"
 				onClick={() => onRemove(sectionIdx, colIdx)}
