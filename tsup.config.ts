@@ -1,7 +1,7 @@
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ["src/lib/form-engine/index.ts"],
+  entry: { "form-engine": "src/lib/form-engine/index.ts" },
   format: ["esm", "iife"],
   outDir: "dist",
   dts: false,
