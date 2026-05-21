@@ -1,7 +1,7 @@
 "use client";
 
-import type { Schema } from "@/lib/form-engine";
 import { useCallback, useState } from "react";
+import type { Schema } from "@/lib/form-engine";
 import "../form-engine.css";
 import { ChatPanel } from "./components/ChatPanel";
 import { HelpMenu } from "./components/HelpMenu";
@@ -100,27 +100,30 @@ export default function CreatorPage() {
 		}
 	}, []);
 
-	const handleImportFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
-		const reader = new FileReader();
-		reader.onload = () => {
-			try {
-				const content = reader.result as string;
-				JSON.parse(content); // 验证 JSON 格式
-				setEditorValue(content);
-				setSchemaError(null);
-				setSchemaJson(content);
-				setSaveName(file.name.replace(/\.json$/, ""));
-			} catch {
-				setSaveStatus("文件格式不正确，请选择有效的 JSON 文件");
-				setTimeout(() => setSaveStatus(null), 3000);
-			}
-		};
-		reader.readAsText(file);
-		// 重置 input 以便重复选择同一文件
-		e.target.value = "";
-	}, []);
+	const handleImportFile = useCallback(
+		(e: React.ChangeEvent<HTMLInputElement>) => {
+			const file = e.target.files?.[0];
+			if (!file) return;
+			const reader = new FileReader();
+			reader.onload = () => {
+				try {
+					const content = reader.result as string;
+					JSON.parse(content); // 验证 JSON 格式
+					setEditorValue(content);
+					setSchemaError(null);
+					setSchemaJson(content);
+					setSaveName(file.name.replace(/\.json$/, ""));
+				} catch {
+					setSaveStatus("文件格式不正确，请选择有效的 JSON 文件");
+					setTimeout(() => setSaveStatus(null), 3000);
+				}
+			};
+			reader.readAsText(file);
+			// 重置 input 以便重复选择同一文件
+			e.target.value = "";
+		},
+		[],
+	);
 
 	const handleSave = useCallback(async () => {
 		if (!schemaJson) {
@@ -199,7 +202,7 @@ export default function CreatorPage() {
 				if (section.type === "table") {
 					html += `\n<table><thead><tr>`;
 					for (const col of section.columns || []) {
-						html += `<th>${col.label || col.key}${col.required ? '<span class="field-required">*</span>' : ''}</th>`;
+						html += `<th>${col.label || col.key}${col.required ? '<span class="field-required">*</span>' : ""}</th>`;
 					}
 					html += `</tr></thead><tbody>`;
 					const minRows = section.minRows || 1;
@@ -216,10 +219,10 @@ export default function CreatorPage() {
 						if (field.type === "divider") {
 							html += `<hr style="margin: 12px 0; border: none; border-top: 1px solid #eee;">`;
 						} else if (field.type === "description") {
-							html += `<p style="color: #666; font-size: 14px;">${field.description || ''}</p>`;
+							html += `<p style="color: #666; font-size: 14px;">${field.description || ""}</p>`;
 						} else {
 							html += `\n<div class="field">`;
-							html += `<span class="field-label">${field.label || field.key}${field.required ? '<span class="field-required">*</span>' : ''}</span>`;
+							html += `<span class="field-label">${field.label || field.key}${field.required ? '<span class="field-required">*</span>' : ""}</span>`;
 							html += `<span class="field-value">&nbsp;</span>`;
 							html += `</div>`;
 						}
@@ -286,12 +289,16 @@ export default function CreatorPage() {
 	}, [schemaJson]);
 
 	return (
-		<div className="min-h-screen flex flex-col bg-background">
-			<header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+		<div className="h-screen flex flex-col bg-background overflow-hidden">
+			<header className="shrink-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
 				<div className="px-4 sm:px-6 h-14 flex items-center justify-between">
 					<div className="flex items-center gap-3">
-						<h1 className="text-lg font-semibold tracking-tight">Creator + Previewer</h1>
-						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P5: 体验优化</span>
+						<h1 className="text-lg font-semibold tracking-tight">
+							Creator + Previewer
+						</h1>
+						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">
+							P5: 体验优化
+						</span>
 					</div>
 					<div className="flex items-center gap-2">
 						{schemaJson && (
@@ -303,61 +310,126 @@ export default function CreatorPage() {
 									placeholder="文件名"
 									className="w-32 text-sm bg-background border rounded-md px-2 py-1.5 outline-none focus:ring-1 focus:ring-ring"
 								/>
-								<button type="button" onClick={handleSave} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition-colors">保存</button>
-								<button type="button" onClick={handleExport} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">导出</button>
-								<button type="button" onClick={handleExportHTML} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">导出HTML</button>
-								<button type="button" onClick={handleDuplicateSchema} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">复制</button>
-								<button type="button" onClick={handleToggleReadonly} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">只读</button>
+								<button
+									type="button"
+									onClick={handleSave}
+									className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition-colors"
+								>
+									保存
+								</button>
+								<button
+									type="button"
+									onClick={handleExport}
+									className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
+								>
+									导出
+								</button>
+								<button
+									type="button"
+									onClick={handleExportHTML}
+									className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
+								>
+									导出HTML
+								</button>
+								<button
+									type="button"
+									onClick={handleDuplicateSchema}
+									className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
+								>
+									复制
+								</button>
+								<button
+									type="button"
+									onClick={handleToggleReadonly}
+									className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
+								>
+									只读
+								</button>
 							</>
 						)}
 						<div className="relative">
-							<button type="button" onClick={() => setShowSchemaList(!showSchemaList)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">已保存</button>
+							<button
+								type="button"
+								onClick={() => setShowSchemaList(!showSchemaList)}
+								className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
+							>
+								已保存
+							</button>
 							{showSchemaList && (
 								<div className="absolute right-0 top-full mt-1 w-64 bg-card border rounded-lg shadow-lg z-50 max-h-80 overflow-y-auto">
 									<SchemaList onLoad={handleLoadSaved} />
 								</div>
 							)}
 						</div>
-							<div className="relative">
-								<button type="button" onClick={() => setShowTemplates(!showTemplates)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">模板库</button>
-								{showTemplates && (
-									<div className="absolute right-0 top-full mt-1 w-72 bg-card border rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto">
-										<div className="p-2">
-											<p className="text-xs text-muted-foreground mb-2 px-2">选择模板快速开始</p>
-											{schemaTemplates.map((template) => (
-												<button
-													key={template.id}
-													type="button"
-													onClick={() => handleLoadTemplate(template.id)}
-													className="w-full text-left px-3 py-2 rounded-md hover:bg-accent transition-colors"
-												>
-													<p className="text-sm font-medium">{template.name}</p>
-													<p className="text-xs text-muted-foreground mt-0.5">{template.description}</p>
-												</button>
-											))}
-										</div>
+						<div className="relative">
+							<button
+								type="button"
+								onClick={() => setShowTemplates(!showTemplates)}
+								className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
+							>
+								模板库
+							</button>
+							{showTemplates && (
+								<div className="absolute right-0 top-full mt-1 w-72 bg-card border rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto">
+									<div className="p-2">
+										<p className="text-xs text-muted-foreground mb-2 px-2">
+											选择模板快速开始
+										</p>
+										{schemaTemplates.map((template) => (
+											<button
+												key={template.id}
+												type="button"
+												onClick={() => handleLoadTemplate(template.id)}
+												className="w-full text-left px-3 py-2 rounded-md hover:bg-accent transition-colors"
+											>
+												<p className="text-sm font-medium">{template.name}</p>
+												<p className="text-xs text-muted-foreground mt-0.5">
+													{template.description}
+												</p>
+											</button>
+										))}
 									</div>
-								)}
-							</div>
-							<label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer">
-								导入
-								<input type="file" accept=".json" onChange={handleImportFile} className="hidden" />
-							</label>
-						<button type="button" onClick={handleLoadExample} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">加载示例</button>
+								</div>
+							)}
+						</div>
+						<label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer">
+							导入
+							<input
+								type="file"
+								accept=".json"
+								onChange={handleImportFile}
+								className="hidden"
+							/>
+						</label>
+						<button
+							type="button"
+							onClick={handleLoadExample}
+							className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
+						>
+							加载示例
+						</button>
 						<HelpMenu />
-						<button type="button" onClick={handleReset} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">重置</button>
+						<button
+							type="button"
+							onClick={handleReset}
+							className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
+						>
+							重置
+						</button>
 					</div>
 				</div>
 			</header>
 
 			{saveStatus && (
 				<div className="fixed top-20 left-1/2 -translate-x-1/2 z-[100]">
-					<div className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg shadow-lg">{saveStatus}</div>
+					<div className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg shadow-lg">
+						{saveStatus}
+					</div>
 				</div>
 			)}
 
-			<main className="flex-1 w-full px-4 sm:px-6 py-4 min-h-0">
-				<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[calc(100vh-4.5rem)]">
+			<main className="flex-1 w-full px-4 sm:px-6 py-4 min-h-0 overflow-hidden">
+				<div className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full">
 					{/* 左栏 - ChatPanel */}
 					<aside className="lg:col-span-5 min-h-0">
 						<div className="h-full">
@@ -366,7 +438,9 @@ export default function CreatorPage() {
 								isLoading={chat.isLoading}
 								error={chat.error}
 								mounted={chat.mounted}
-								onSend={(content) => chat.sendMessage(content, schemaJson ?? undefined)}
+								onSend={(content) =>
+									chat.sendMessage(content, schemaJson ?? undefined)
+								}
 								onStop={chat.stop}
 								onClear={chat.clear}
 							/>
