@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 // form-engine.css 实际使用的 12 个 CSS 自定义属性
 // 来源：src/app/globals.css 的 :root 块
@@ -6,7 +6,7 @@ const cssVars = `
 /* ==============================
    FormEngine 独立样式
    包含 CSS 变量默认值 + 表单引擎样式
-   OA 系统可通过覆盖 :root 变量自定义主题
+   可通过覆盖 :root 变量自定义主题
    ============================== */
 
 :root {

@@ -1,14 +1,14 @@
-import { defineConfig } from 'tsup';
+import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ['src/lib/form-engine/index.ts'],
-  format: ['esm', 'iife'],
-  outDir: 'dist',
+  entry: ["src/lib/form-engine/index.ts"],
+  format: ["esm", "iife"],
+  outDir: "dist",
   dts: false,
   clean: true,
   sourcemap: true,
   splitting: false,
   minify: false,
-  target: 'es2020',
-  globalName: 'FormEngine',
+  target: "es2020",
+  globalName: "FormEngine",
 });

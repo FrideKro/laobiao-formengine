@@ -14,7 +14,12 @@
           "required": true,
           "placeholder": "自动生成或手动输入"
         },
-        { "key": "contractDate", "type": "date", "label": "签订日期", "required": true },
+        {
+          "key": "contractDate",
+          "type": "date",
+          "label": "签订日期",
+          "required": true
+        },
         {
           "key": "contractType",
           "type": "select",
@@ -26,8 +31,19 @@
             { "label": "清包维保", "value": "basic" }
           ]
         },
-        { "key": "validStart", "type": "date", "label": "合同起始日期", "required": true },
-        { "key": "validEnd", "type": "date", "label": "合同终止日期", "required": true, "validAfter": "validStart" }
+        {
+          "key": "validStart",
+          "type": "date",
+          "label": "合同起始日期",
+          "required": true
+        },
+        {
+          "key": "validEnd",
+          "type": "date",
+          "label": "合同终止日期",
+          "required": true,
+          "validAfter": "validStart"
+        }
       ]
     },
     {
@@ -35,10 +51,31 @@
       "title": "甲方（委托方）信息",
       "layout": 2,
       "fields": [
-        { "key": "partyAName", "type": "string", "label": "单位名称", "required": true, "layout": 2 },
-        { "key": "partyAAddress", "type": "string", "label": "地址", "layout": 2 },
-        { "key": "partyAContact", "type": "string", "label": "联系人", "required": true },
-        { "key": "partyAPhone", "type": "string", "label": "联系电话", "required": true },
+        {
+          "key": "partyAName",
+          "type": "string",
+          "label": "单位名称",
+          "required": true,
+          "layout": 2
+        },
+        {
+          "key": "partyAAddress",
+          "type": "string",
+          "label": "地址",
+          "layout": 2
+        },
+        {
+          "key": "partyAContact",
+          "type": "string",
+          "label": "联系人",
+          "required": true
+        },
+        {
+          "key": "partyAPhone",
+          "type": "string",
+          "label": "联系电话",
+          "required": true
+        },
         { "key": "partyAEmail", "type": "string", "label": "电子邮箱" }
       ]
     },
@@ -47,12 +84,43 @@
       "title": "乙方（维保方）信息",
       "layout": 2,
       "fields": [
-        { "key": "partyBName", "type": "string", "label": "单位名称", "required": true, "layout": 2 },
-        { "key": "partyBAddress", "type": "string", "label": "地址", "layout": 2 },
-        { "key": "partyBContact", "type": "string", "label": "联系人", "required": true },
-        { "key": "partyBPhone", "type": "string", "label": "联系电话", "required": true },
-        { "key": "partyBCertNo", "type": "string", "label": "维保资质编号", "required": true },
-        { "key": "partyBCertExpiry", "type": "date", "label": "资质有效期", "required": true }
+        {
+          "key": "partyBName",
+          "type": "string",
+          "label": "单位名称",
+          "required": true,
+          "layout": 2
+        },
+        {
+          "key": "partyBAddress",
+          "type": "string",
+          "label": "地址",
+          "layout": 2
+        },
+        {
+          "key": "partyBContact",
+          "type": "string",
+          "label": "联系人",
+          "required": true
+        },
+        {
+          "key": "partyBPhone",
+          "type": "string",
+          "label": "联系电话",
+          "required": true
+        },
+        {
+          "key": "partyBCertNo",
+          "type": "string",
+          "label": "维保资质编号",
+          "required": true
+        },
+        {
+          "key": "partyBCertExpiry",
+          "type": "date",
+          "label": "资质有效期",
+          "required": true
+        }
       ]
     },
     {
@@ -60,10 +128,20 @@
       "title": "电梯信息",
       "type": "table",
       "columns": [
-        { "key": "elevatorNo", "type": "string", "label": "电梯注册编号", "required": true },
+        {
+          "key": "elevatorNo",
+          "type": "string",
+          "label": "电梯注册编号",
+          "required": true
+        },
         { "key": "brand", "type": "string", "label": "品牌", "required": true },
         { "key": "model", "type": "string", "label": "型号" },
-        { "key": "location", "type": "string", "label": "安装位置", "required": true },
+        {
+          "key": "location",
+          "type": "string",
+          "label": "安装位置",
+          "required": true
+        },
         { "key": "floors", "type": "number", "label": "层站数", "min": 2 },
         {
           "key": "elevatorType",
@@ -107,7 +185,14 @@
           "min": 1,
           "max": 72
         },
-        { "key": "arrivalTime", "type": "number", "label": "到场时间（小时）", "required": true, "min": 1, "max": 48 },
+        {
+          "key": "arrivalTime",
+          "type": "number",
+          "label": "到场时间（小时）",
+          "required": true,
+          "min": 1,
+          "max": 48
+        },
         {
           "key": "serviceHours",
           "type": "string",
@@ -141,7 +226,14 @@
       "title": "费用信息",
       "layout": 2,
       "fields": [
-        { "key": "annualFee", "type": "number", "label": "年维保费（元）", "required": true, "precision": 2, "min": 0 },
+        {
+          "key": "annualFee",
+          "type": "number",
+          "label": "年维保费（元）",
+          "required": true,
+          "precision": 2,
+          "min": 0
+        },
         {
           "key": "totalFee",
           "type": "number",
@@ -201,8 +293,18 @@
           "precision": 2,
           "defaultValue": 0.05
         },
-        { "key": "servicePenalty", "type": "number", "label": "未及时响应违约金（元/次）", "precision": 2 },
-        { "key": "maxPenalty", "type": "number", "label": "违约金上限（元）", "precision": 2 }
+        {
+          "key": "servicePenalty",
+          "type": "number",
+          "label": "未及时响应违约金（元/次）",
+          "precision": 2
+        },
+        {
+          "key": "maxPenalty",
+          "type": "number",
+          "label": "违约金上限（元）",
+          "precision": 2
+        }
       ]
     },
     {
@@ -220,7 +322,11 @@
             { "label": "诉讼", "value": "litigation" }
           ]
         },
-        { "key": "disputeLocation", "type": "string", "label": "仲裁/诉讼地点" },
+        {
+          "key": "disputeLocation",
+          "type": "string",
+          "label": "仲裁/诉讼地点"
+        },
         { "key": "autoRenew", "type": "boolean", "label": "到期自动续约" },
         {
           "key": "renewNoticeDays",
