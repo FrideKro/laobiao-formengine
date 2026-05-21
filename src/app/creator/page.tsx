@@ -99,6 +99,28 @@ export default function CreatorPage() {
 		}
 	}, []);
 
+	const handleImportFile = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		if (!file) return;
+		const reader = new FileReader();
+		reader.onload = () => {
+			try {
+				const content = reader.result as string;
+				JSON.parse(content); // 验证 JSON 格式
+				setEditorValue(content);
+				setSchemaError(null);
+				setSchemaJson(content);
+				setSaveName(file.name.replace(/\.json$/, ""));
+			} catch {
+				setSaveStatus("文件格式不正确，请选择有效的 JSON 文件");
+				setTimeout(() => setSaveStatus(null), 3000);
+			}
+		};
+		reader.readAsText(file);
+		// 重置 input 以便重复选择同一文件
+		e.target.value = "";
+	}, []);
+
 	const handleSave = useCallback(async () => {
 		if (!schemaJson) {
 			setSaveStatus("没有可保存的 Schema");
@@ -281,6 +303,10 @@ export default function CreatorPage() {
 									</div>
 								)}
 							</div>
+							<label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer">
+								导入
+								<input type="file" accept=".json" onChange={handleImportFile} className="hidden" />
+							</label>
 						<button type="button" onClick={handleLoadExample} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">加载示例</button>
 						<button type="button" onClick={handleReset} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">重置</button>
 					</div>
