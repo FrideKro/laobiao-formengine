@@ -7,6 +7,7 @@ interface ChatPanelProps {
 	messages: ChatMessage[];
 	isLoading: boolean;
 	error: string | null;
+	mounted?: boolean;
 	onSend: (content: string) => void;
 	onStop: () => void;
 	onClear: () => void;
@@ -24,6 +25,7 @@ export function ChatPanel({
 	messages,
 	isLoading,
 	error,
+	mounted = true,
 	onSend,
 	onStop,
 	onClear,
@@ -32,12 +34,9 @@ export function ChatPanel({
 	const messagesEndRef = useRef<HTMLDivElement>(null);
 
 	// 新消息或内容更新时自动滚动到底部
-	const msgCount = messages.length;
-	const lastContent = messages[msgCount - 1]?.content;
-	// eslint-disable-next-line react-hooks/exhaustive-deps
 	useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-	}, [msgCount, lastContent]);
+	});
 
 	const handleSubmit = useCallback(
 		(e: React.FormEvent) => {
@@ -80,7 +79,7 @@ export function ChatPanel({
 
 			{/* Messages */}
 			<div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0">
-				{messages.length === 0 && (
+				{(!mounted || messages.length === 0) && (
 					<div className="flex flex-col items-center justify-center h-full text-muted-foreground">
 						<p className="text-sm font-medium">描述你需要的表单</p>
 						<p className="text-xs mt-1">
@@ -89,7 +88,7 @@ export function ChatPanel({
 					</div>
 				)}
 
-				{messages.map((msg) => (
+				{mounted && messages.map((msg) => (
 					<div
 						key={msg.id}
 						className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}

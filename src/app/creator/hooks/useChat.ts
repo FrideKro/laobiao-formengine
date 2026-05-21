@@ -41,15 +41,22 @@ interface UseChatOptions {
 }
 
 export function useChat({ onSchema }: UseChatOptions = {}) {
-	const [messages, setMessages] = useState<ChatMessage[]>(loadMessages);
+	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [mounted, setMounted] = useState(false);
 	const abortRef = useRef<AbortController | null>(null);
+
+	// 客户端挂载后从 localStorage 加载消息
+	useEffect(() => {
+		setMessages(loadMessages());
+		setMounted(true);
+	}, []);
 
 	// 持久化到 localStorage
 	useEffect(() => {
-		saveMessages(messages);
-	}, [messages]);
+		if (mounted) saveMessages(messages);
+	}, [messages, mounted]);
 
 	/**
 	 * 执行一次 API 请求并处理流式响应。
@@ -281,5 +288,5 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 		localStorage.removeItem(STORAGE_KEY);
 	}, [stop]);
 
-	return { messages, isLoading, error, sendMessage, stop, clear };
+	return { messages, isLoading, error, mounted, sendMessage, stop, clear };
 }

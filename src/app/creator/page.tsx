@@ -363,6 +363,7 @@ export default function CreatorPage() {
 								messages={chat.messages}
 								isLoading={chat.isLoading}
 								error={chat.error}
+								mounted={chat.mounted}
 								onSend={(content) => chat.sendMessage(content, schemaJson ?? undefined)}
 								onStop={chat.stop}
 								onClear={chat.clear}
