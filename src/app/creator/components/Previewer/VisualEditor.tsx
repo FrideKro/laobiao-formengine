@@ -252,6 +252,7 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 	const [showVersionHistory, setShowVersionHistory] = useState(false);
 	const [versions, setVersions] = useState<SchemaVersion[]>([]);
 	const [diffVersion, setDiffVersion] = useState<SchemaVersion | null>(null);
+	const [addFieldSection, setAddFieldSection] = useState<number | null>(null);
 
 	const toggleSectionCollapse = useCallback((idx: number) => {
 		setCollapsedSections((prev) => {
@@ -562,26 +563,35 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 	);
 
 	const handleAddField = useCallback(
-		(sectionIdx: number) => {
+		(sectionIdx: number, fieldType?: string) => {
+			const type = fieldType ?? "string";
+			const idx = (schema?.sections[sectionIdx]?.fields?.length ?? 0) + 1;
+			const defaults: Record<string, FieldDef> = {
+				string: { key: `text_${idx}`, type: "string", label: "单行文本" },
+				textarea: { key: `memo_${idx}`, type: "textarea", label: "多行文本" },
+				number: { key: `num_${idx}`, type: "number", label: "数字" },
+				boolean: { key: `bool_${idx}`, type: "boolean", label: "开关" },
+				date: { key: `date_${idx}`, type: "date", label: "日期" },
+				datetime: { key: `dt_${idx}`, type: "datetime", label: "日期时间" },
+				select: { key: `sel_${idx}`, type: "select", label: "下拉选择", options: [{ label: "选项1", value: "opt1" }] },
+				radio: { key: `radio_${idx}`, type: "radio", label: "单选", options: [{ label: "选项1", value: "opt1" }] },
+				checkbox: { key: `chk_${idx}`, type: "checkbox", label: "多选", options: [{ label: "选项1", value: "opt1" }] },
+				file: { key: `file_${idx}`, type: "file", label: "文件上传" },
+				divider: { key: `div_${idx}`, type: "divider", label: "" },
+				description: { key: `desc_${idx}`, type: "description", label: "说明文本", description: "请在此填写说明" },
+			};
 			updateSchema((prev) => ({
 				...prev,
 				sections: prev.sections.map((s, i) => {
 					if (i !== sectionIdx) return s;
 					return {
 						...s,
-						fields: [
-							...(s.fields ?? []),
-							{
-								key: `field_${(s.fields?.length ?? 0) + 1}`,
-								type: "string",
-								label: "新字段",
-							},
-						],
+						fields: [...(s.fields ?? []), defaults[type] ?? { key: `field_${idx}`, type, label: "新字段" }],
 					};
 				}),
 			}));
 		},
-		[updateSchema],
+		[updateSchema, schema],
 	);
 
 	const handleRemoveField = useCallback(
@@ -1104,13 +1114,30 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 									</DndContext>
 
 									{/* Add Field */}
-									<button
-										type="button"
-										onClick={() => handleAddField(si)}
-										className="w-full px-3 py-2 text-xs text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors border-t"
-									>
-										+ 添加字段
-									</button>
+									<div className="relative border-t">
+										<button
+											type="button"
+											onClick={() => setAddFieldSection(addFieldSection === si ? null : si)}
+											className="w-full px-3 py-2 text-xs text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors"
+										>
+											+ 添加字段
+										</button>
+										{addFieldSection === si && (
+											<div className="absolute bottom-full left-0 mb-1 w-48 bg-card border rounded-lg shadow-lg z-50 p-1">
+												{FIELD_TYPES.filter((t) => t.value !== "object").map((t) => (
+													<button
+														key={t.value}
+														type="button"
+														onClick={() => { handleAddField(si, t.value); setAddFieldSection(null); }}
+														className="w-full text-left px-2 py-1.5 text-xs rounded hover:bg-accent transition-colors flex items-center gap-2"
+													>
+														<span className={`text-[9px] px-1 py-0.5 rounded ${TYPE_BADGE_COLORS[t.value] ?? "bg-gray-100 text-gray-500"}`}>{t.value}</span>
+														<span>{t.label}</span>
+													</button>
+												))}
+											</div>
+										)}
+									</div>
 								</>
 							)}
 						</SortableSection>
