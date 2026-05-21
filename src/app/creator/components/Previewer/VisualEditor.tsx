@@ -659,6 +659,30 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 		[updateSchema],
 	);
 
+	const handleDuplicateColumn = useCallback(
+		(sectionIdx: number, colIdx: number) => {
+			updateSchema((prev) => ({
+				...prev,
+				sections: prev.sections.map((s, i) => {
+					if (i !== sectionIdx) return s;
+					const cols = s.columns ?? [];
+					const source = cols[colIdx];
+					if (!source) return s;
+					const copy: ColumnDef = {
+						...structuredClone(source),
+						key: `${source.key}_copy`,
+						label: `${source.label ?? source.key} (副本)`,
+					};
+					const newCols = [...cols];
+					newCols.splice(colIdx + 1, 0, copy);
+					return { ...s, columns: newCols };
+				}),
+			}));
+			setEditingField({ sectionIdx, fieldIdx: colIdx + 1, kind: "column" });
+		},
+		[updateSchema],
+	);
+
 	const handleAddColumn = useCallback(
 		(sectionIdx: number) => {
 			updateSchema((prev) => ({
@@ -763,7 +787,7 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 		};
 		window.addEventListener("keydown", handleKeyDown);
 		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [editingField, handleRemoveField, handleRemoveColumn, undo, redo]);
+	}, [editingField, handleRemoveField, handleRemoveColumn, handleDuplicateField, handleDuplicateColumn, undo, redo]);
 
 	// 版本对比计算
 	const diffResult = useMemo(() => {
