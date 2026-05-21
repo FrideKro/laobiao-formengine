@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
 	DndContext,
 	closestCenter,
@@ -19,6 +19,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { Schema, Section, FieldDef, ColumnDef } from "@/lib/form-engine";
+import { validateSchema } from "@/lib/form-engine/validate-schema";
 
 interface VisualEditorProps {
 	schema: Schema | null;
@@ -184,6 +185,11 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		useSensor(KeyboardSensor, {
 			coordinateGetter: sortableKeyboardCoordinates,
 		}),
+	);
+
+	const validationErrors = useMemo(
+		() => (schema ? validateSchema(schema) : []),
+		[schema],
 	);
 
 	const updateSchema = useCallback(
@@ -497,6 +503,28 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 						/>
 					</div>
 				</div>
+
+				{/* 验证错误摘要 */}
+				{validationErrors.length > 0 && (
+					<div className="rounded-lg border border-destructive/50 bg-destructive/5 p-3 space-y-1">
+						<div className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+							<span>{validationErrors.length} 个验证问题</span>
+						</div>
+						<ul className="space-y-0.5">
+							{validationErrors.slice(0, 8).map((err) => (
+								<li key={`${err.path}-${err.message}`} className="text-[11px] text-destructive/80">
+									<span className="font-mono text-destructive/60">{err.path}</span>
+									{" "}{err.message}
+								</li>
+							))}
+							{validationErrors.length > 8 && (
+								<li className="text-[11px] text-destructive/60">
+									...还有 {validationErrors.length - 8} 个问题
+								</li>
+							)}
+						</ul>
+					</div>
+				)}
 
 				{/* Sections */}
 				<DndContext
