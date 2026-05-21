@@ -554,6 +554,20 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 										}
 										className="flex-1 text-sm font-medium bg-transparent outline-none"
 									/>
+									{!isTable && (
+										<input
+											type="number"
+											value={section.layout ?? ""}
+											onChange={(e) =>
+												handleUpdateSection(si, { layout: e.target.value ? Number(e.target.value) : undefined })
+											}
+											placeholder="列"
+											className="w-12 text-[11px] text-center bg-background border rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+											min={1}
+											max={6}
+											title="栅格列数"
+										/>
+									)}
 									<button
 										type="button"
 										onClick={() =>
