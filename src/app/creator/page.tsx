@@ -1,13 +1,13 @@
 "use client";
 
 import type { Schema } from "@/lib/form-engine";
+import { useCallback, useState } from "react";
+import "../form-engine.css";
 import { ChatPanel } from "./components/ChatPanel";
 import { PreviewerPanel } from "./components/Previewer/PreviewerPanel";
 import { SchemaList } from "./components/SchemaList";
-import { useChat } from "./hooks/useChat";
-import { useCallback, useState } from "react";
-import "../form-engine.css";
 import { schemaTemplates } from "./data/schema-templates";
+import { useChat } from "./hooks/useChat";
 
 const EXAMPLE_SCHEMA: Schema = {
 	docType: "leave_request",
@@ -290,7 +290,7 @@ export default function CreatorPage() {
 				<div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
 					<div className="flex items-center gap-3">
 						<h1 className="text-lg font-semibold tracking-tight">Creator + Previewer</h1>
-						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P4: 版本历史</span>
+						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P4: 高级功能</span>
 					</div>
 					<div className="flex items-center gap-2">
 						{schemaJson && (
