@@ -10,7 +10,14 @@ interface ChatPanelProps {
 	onSend: (content: string) => void;
 	onStop: () => void;
 	onClear: () => void;
-	onLoadSchema?: (schemaJson: string) => void;
+}
+
+/** 从 AI 内容中移除 JSON 代码块，返回剩余文本 */
+function filterJsonBlocks(content: string): string {
+	return content
+		.replace(/```json\s*[\s\S]*?\s*```/g, "")
+		.replace(/```\s*[\s\S]*?\s*```/g, "")
+		.trim();
 }
 
 export function ChatPanel({
@@ -20,15 +27,17 @@ export function ChatPanel({
 	onSend,
 	onStop,
 	onClear,
-	onLoadSchema,
 }: ChatPanelProps) {
 	const [input, setInput] = useState("");
 	const messagesEndRef = useRef<HTMLDivElement>(null);
 
-	// 新消息到达时自动滚动到底部
+	// 新消息或内容更新时自动滚动到底部
+	const msgCount = messages.length;
+	const lastContent = messages[msgCount - 1]?.content;
+	// eslint-disable-next-line react-hooks/exhaustive-deps
 	useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-	}, [messages.length]);
+	}, [msgCount, lastContent]);
 
 	const handleSubmit = useCallback(
 		(e: React.FormEvent) => {
@@ -92,19 +101,10 @@ export function ChatPanel({
 									: "bg-muted"
 							}`}
 						>
-							{msg.content || (
-								<span className="inline-block animate-pulse">
-									思考中...
-								</span>
-							)}
-							{msg.schema && (
-								<button
-									type="button"
-									onClick={() => onLoadSchema?.(msg.schema!)}
-									className="mt-2 text-xs underline opacity-80 hover:opacity-100"
-								>
-									已生成 Schema，点击应用
-								</button>
+							{msg.role === "assistant" ? (
+								<AssistantContent msg={msg} isLoading={isLoading} />
+							) : (
+								msg.content
 							)}
 						</div>
 					</div>
@@ -150,6 +150,66 @@ export function ChatPanel({
 					)}
 				</div>
 			</form>
+		</div>
+	);
+}
+
+/** Assistant 消息内容：折叠思考过程 + 隐藏 JSON + 状态提示 */
+function AssistantContent({
+	msg,
+	isLoading,
+}: {
+	msg: ChatMessage;
+	isLoading: boolean;
+}) {
+	const [showReasoning, setShowReasoning] = useState(false);
+	const filteredContent = filterJsonBlocks(msg.content);
+	const hasReasoning = Boolean(msg.reasoning && msg.reasoning.length > 0);
+
+	// 流式加载中且无内容无思考过程
+	if (!msg.content && !msg.reasoning && isLoading) {
+		return <span className="inline-block animate-pulse">思考中...</span>;
+	}
+
+	return (
+		<div className="space-y-2">
+			{/* 思考过程（默认折叠） */}
+			{hasReasoning && (
+				<div>
+					<button
+						type="button"
+						onClick={() => setShowReasoning(!showReasoning)}
+						className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+					>
+						<span className="transition-transform" style={{ display: "inline-block", transform: showReasoning ? "rotate(90deg)" : "rotate(0deg)" }}>
+							▶
+						</span>
+						思考过程
+					</button>
+					{showReasoning && (
+						<div className="mt-1 text-xs text-muted-foreground/80 whitespace-pre-wrap border-l-2 border-muted-foreground/20 pl-2">
+							{msg.reasoning}
+						</div>
+					)}
+				</div>
+			)}
+
+			{/* 过滤后的内容（去掉 JSON 代码块） */}
+			{filteredContent && <div className="whitespace-pre-wrap">{filteredContent}</div>}
+
+			{/* Schema 应用状态 */}
+			{msg.schemaStatus === "applied" && (
+				<div className="flex items-center gap-1.5 text-xs text-emerald-600 bg-emerald-50 rounded px-2 py-1">
+					<span>✓</span>
+					<span>Schema 已更新并应用</span>
+				</div>
+			)}
+			{msg.schemaStatus === "error" && (
+				<div className="flex items-center gap-1.5 text-xs text-destructive bg-destructive/5 rounded px-2 py-1">
+					<span>✗</span>
+					<span>Schema 应用失败，请重新生成</span>
+				</div>
+			)}
 		</div>
 	);
 }
