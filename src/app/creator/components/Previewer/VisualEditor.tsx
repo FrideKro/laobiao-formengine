@@ -114,20 +114,20 @@ function SortableFieldCard({
 }
 
 function SortableSection({
-	sectionIdx,
+	sectionKey,
 	isCollapsed,
 	onToggleCollapse,
 	headerContent,
 	children,
 }: {
-	sectionIdx: number;
+	sectionKey: string;
 	isCollapsed: boolean;
 	onToggleCollapse: () => void;
 	headerContent: React.ReactNode;
 	children: React.ReactNode;
 }) {
 	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-		useSortable({ id: `section-${sectionIdx}` });
+		useSortable({ id: `section-${sectionKey}` });
 
 	const style = {
 		transform: CSS.Transform.toString(transform),
@@ -228,30 +228,35 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 			const { active, over } = event;
 			if (!over || active.id === over.id) return;
 
-			const oldIndex = Number(String(active.id).replace("section-", ""));
-			const newIndex = Number(String(over.id).replace("section-", ""));
-			if (Number.isNaN(oldIndex) || Number.isNaN(newIndex)) return;
+			const activeKey = String(active.id).replace("section-", "");
+			const overKey = String(over.id).replace("section-", "");
 
-			updateSchema((prev) => ({
-				...prev,
-				sections: arrayMove(prev.sections, oldIndex, newIndex),
-			}));
+			updateSchema((prev) => {
+				const oldIndex = prev.sections.findIndex((s) => s.key === activeKey);
+				const newIndex = prev.sections.findIndex((s) => s.key === overKey);
+				if (oldIndex === -1 || newIndex === -1) return prev;
+				return { ...prev, sections: arrayMove(prev.sections, oldIndex, newIndex) };
+			});
 
 			// 更新 editingField 索引
-			if (editingField) {
-				if (editingField.sectionIdx === oldIndex) {
-					setEditingField({ ...editingField, sectionIdx: newIndex });
-				} else {
-					const min = Math.min(oldIndex, newIndex);
-					const max = Math.max(oldIndex, newIndex);
-					if (editingField.sectionIdx >= min && editingField.sectionIdx <= max) {
-						const shift = oldIndex < newIndex ? -1 : 1;
-						setEditingField({ ...editingField, sectionIdx: editingField.sectionIdx + shift });
+			if (editingField && schema) {
+				const oldIndex = schema.sections.findIndex((s) => s.key === activeKey);
+				const newIndex = schema.sections.findIndex((s) => s.key === overKey);
+				if (oldIndex !== -1 && newIndex !== -1) {
+					if (editingField.sectionIdx === oldIndex) {
+						setEditingField({ ...editingField, sectionIdx: newIndex });
+					} else {
+						const min = Math.min(oldIndex, newIndex);
+						const max = Math.max(oldIndex, newIndex);
+						if (editingField.sectionIdx >= min && editingField.sectionIdx <= max) {
+							const shift = oldIndex < newIndex ? -1 : 1;
+							setEditingField({ ...editingField, sectionIdx: editingField.sectionIdx + shift });
+						}
 					}
 				}
 			}
 		},
-		[updateSchema, editingField],
+		[updateSchema, editingField, schema],
 	);
 
 	const handleAddSection = useCallback(() => {
@@ -500,15 +505,15 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 					onDragEnd={handleSectionDragEnd}
 				>
 					<SortableContext
-						items={schema.sections.map((_, si) => `section-${si}`)}
+						items={schema.sections.map((s) => `section-${s.key}`)}
 						strategy={verticalListSortingStrategy}
 					>
 				{schema.sections.map((section, si) => {
 					const isTable = section.type === "table";
 					return (
 						<SortableSection
-							key={`section-${si}`}
-							sectionIdx={si}
+							key={`section-${section.key}`}
+							sectionKey={section.key}
 							isCollapsed={collapsedSections.has(si)}
 							onToggleCollapse={() => toggleSectionCollapse(si)}
 							headerContent={
@@ -826,6 +831,96 @@ function FieldPropertyPanel({
 					className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
 				/>
 			</div>
+			{/* 类型专属属性 */}
+			{field.type === "number" && (
+				<>
+					<div className="flex gap-2">
+						<div className="flex-1">
+							<label htmlFor={`${fid}-min`} className="text-xs text-muted-foreground">最小值</label>
+							<input id={`${fid}-min`} type="number" value={field.min ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { min: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" />
+						</div>
+						<div className="flex-1">
+							<label htmlFor={`${fid}-max`} className="text-xs text-muted-foreground">最大值</label>
+							<input id={`${fid}-max`} type="number" value={field.max ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { max: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" />
+						</div>
+					</div>
+					<div className="flex gap-2">
+						<div className="flex-1">
+							<label htmlFor={`${fid}-step`} className="text-xs text-muted-foreground">步长</label>
+							<input id={`${fid}-step`} type="number" value={field.step ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { step: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" />
+						</div>
+						<div className="flex-1">
+							<label htmlFor={`${fid}-prec`} className="text-xs text-muted-foreground">精度</label>
+							<input id={`${fid}-prec`} type="number" value={field.precision ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { precision: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" />
+						</div>
+					</div>
+				</>
+			)}
+			{["string", "textarea"].includes(field.type) && (
+				<div className="flex gap-2">
+					<div className="flex-1">
+						<label htmlFor={`${fid}-minLen`} className="text-xs text-muted-foreground">最小长度</label>
+						<input id={`${fid}-minLen`} type="number" value={field.minLength ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { minLength: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" min={0} />
+					</div>
+					<div className="flex-1">
+						<label htmlFor={`${fid}-maxLen`} className="text-xs text-muted-foreground">最大长度</label>
+						<input id={`${fid}-maxLen`} type="number" value={field.maxLength ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { maxLength: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" min={0} />
+					</div>
+				</div>
+			)}
+			{["date", "datetime"].includes(field.type) && (
+				<>
+					<div>
+						<label htmlFor={`${fid}-va`} className="text-xs text-muted-foreground">不早于字段</label>
+						<input id={`${fid}-va`} type="text" value={field.validAfter ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { validAfter: e.target.value || undefined })} placeholder="其他字段 key" className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" />
+					</div>
+					<div>
+						<label htmlFor={`${fid}-vb`} className="text-xs text-muted-foreground">不晚于字段</label>
+						<input id={`${fid}-vb`} type="text" value={field.validBefore ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { validBefore: e.target.value || undefined })} placeholder="其他字段 key" className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" />
+					</div>
+				</>
+			)}
+			{field.type === "file" && (
+				<>
+					<div>
+						<label htmlFor={`${fid}-accept`} className="text-xs text-muted-foreground">接受文件类型</label>
+						<input id={`${fid}-accept`} type="text" value={field.accept ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { accept: e.target.value || undefined })} placeholder=".pdf,.docx,image/*" className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" />
+					</div>
+					<div>
+						<label htmlFor={`${fid}-maxf`} className="text-xs text-muted-foreground">最大文件数</label>
+						<input id={`${fid}-maxf`} type="number" value={field.maxFiles ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { maxFiles: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" min={1} />
+					</div>
+				</>
+			)}
+			{field.type === "description" && (
+				<div>
+					<label htmlFor={`${fid}-desc`} className="text-xs text-muted-foreground">说明内容</label>
+					<textarea id={`${fid}-desc`} value={field.description ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { description: e.target.value })} rows={3} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring resize-none" />
+				</div>
+			)}
+			{/* 通用高级属性 */}
+			<div className="flex gap-2">
+				<div className="flex-1">
+					<label htmlFor={`${fid}-layout`} className="text-xs text-muted-foreground">跨列数</label>
+					<input id={`${fid}-layout`} type="number" value={field.layout ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { layout: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" min={1} />
+				</div>
+				{field.type === "object" && (
+					<div className="flex-1">
+						<label htmlFor={`${fid}-cols`} className="text-xs text-muted-foreground">子字段列数</label>
+						<input id={`${fid}-cols`} type="number" value={field.columns ?? ""} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { columns: e.target.value ? Number(e.target.value) : undefined })} className="w-full text-sm bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring" min={1} />
+					</div>
+				)}
+			</div>
+			<div className="flex gap-4">
+				<div className="flex items-center gap-2">
+					<input id={`${fid}-ro`} type="checkbox" checked={field.readonly ?? false} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { readonly: e.target.checked })} className="rounded" />
+					<label htmlFor={`${fid}-ro`} className="text-xs text-muted-foreground">只读</label>
+				</div>
+				<div className="flex items-center gap-2">
+					<input id={`${fid}-dis`} type="checkbox" checked={field.disabled ?? false} onChange={(e) => onUpdate(sectionIdx, fieldIdx, { disabled: e.target.checked })} className="rounded" />
+					<label htmlFor={`${fid}-dis`} className="text-xs text-muted-foreground">禁用</label>
+				</div>
+			</div>
 			{field.type === "object" && (
 				<ObjectChildrenEditor
 					sectionIdx={sectionIdx}
@@ -895,7 +990,7 @@ function ObjectChildrenEditor({
 
 	return (
 		<div className="space-y-2">
-			<label className="text-xs text-muted-foreground">子字段</label>
+			<span className="text-xs text-muted-foreground">子字段</span>
 			{childFields.map((child, ci) => (
 				<div
 					key={child.key}
