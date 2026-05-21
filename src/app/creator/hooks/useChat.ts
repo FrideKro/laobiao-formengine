@@ -7,12 +7,12 @@ export interface ChatMessage {
 	content: string;
 	reasoning?: string; // AI 思考过程（reasoning tokens）
 	schema?: string; // AI 生成的 Schema JSON（仅 assistant 消息）
-	schemaStatus?: "applied" | "error"; // Schema 应用状态
+	schemaStatus?: "applied" | "error" | "retrying"; // Schema 应用状态
 	timestamp: number;
 }
 
 const STORAGE_KEY = "creator-chat-messages";
-const MAX_SCHEMA_RETRIES = 1;
+const MAX_SCHEMA_RETRIES = 3;
 
 function loadMessages(): ChatMessage[] {
 	if (typeof window === "undefined") return [];
@@ -60,23 +60,38 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 
 	/**
 	 * 执行一次 API 请求并处理流式响应。
-	 * 返回提取的 schemaJson，若无则返回 null。
+	 * @param existingMsgId 若提供则复用已有消息，否则创建新消息
 	 */
 	const doFetch = useCallback(
 		async (
 			apiMessages: Array<{ role: string; content: string }>,
 			signal: AbortSignal,
-		): Promise<{ fullContent: string; schemaJson: string | null }> => {
-			const assistantMsg: ChatMessage = {
-				id: crypto.randomUUID(),
-				role: "assistant",
-				content: "",
-				reasoning: undefined,
-				schema: undefined,
-				schemaStatus: undefined,
-				timestamp: Date.now(),
-			};
-			setMessages((prev) => [...prev, assistantMsg]);
+			existingMsgId?: string,
+		): Promise<{ msgId: string; fullContent: string; schemaJson: string | null }> => {
+			// 创建或复用 assistant 消息
+			let msgId = existingMsgId ?? "";
+			if (!existingMsgId) {
+				msgId = crypto.randomUUID();
+				const assistantMsg: ChatMessage = {
+					id: msgId,
+					role: "assistant",
+					content: "",
+					reasoning: undefined,
+					schema: undefined,
+					schemaStatus: undefined,
+					timestamp: Date.now(),
+				};
+				setMessages((prev) => [...prev, assistantMsg]);
+			} else {
+				// 复用：清空内容，标记重试中
+				setMessages((prev) =>
+					prev.map((m) =>
+						m.id === existingMsgId
+							? { ...m, content: "", reasoning: undefined, schemaStatus: "retrying" as const }
+							: m,
+					),
+				);
+			}
 
 			const res = await fetch("/api/ai", {
 				method: "POST",
@@ -118,7 +133,7 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 							fullReasoning += delta.reasoning;
 							setMessages((prev) =>
 								prev.map((m) =>
-									m.id === assistantMsg.id
+									m.id === msgId
 										? { ...m, reasoning: fullReasoning }
 										: m,
 								),
@@ -128,7 +143,7 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 							fullContent += delta.content;
 							setMessages((prev) =>
 								prev.map((m) =>
-									m.id === assistantMsg.id
+									m.id === msgId
 										? { ...m, content: fullContent }
 										: m,
 								),
@@ -147,35 +162,16 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 				try {
 					const parsed = JSON.parse(schemaMatch[1]);
 					if (parsed.sections) {
-						const json = JSON.stringify(parsed, null, 2); schemaJson = json;
-						// 自动应用 Schema
-						try {
-							onSchema?.(json);
-							setMessages((prev) =>
-								prev.map((m) =>
-									m.id === assistantMsg.id
-										? { ...m, schema: json, schemaStatus: "applied" }
-										: m,
-								),
-							);
-						} catch {
-							setMessages((prev) =>
-								prev.map((m) =>
-									m.id === assistantMsg.id
-										? { ...m, schema: json, schemaStatus: "error" }
-										: m,
-								),
-							);
-						}
+						schemaJson = JSON.stringify(parsed, null, 2);
 					}
 				} catch {
 					// JSON 解析失败
 				}
 			}
 
-			return { fullContent, schemaJson };
+			return { msgId, fullContent, schemaJson };
 		},
-		[onSchema],
+		[],
 	);
 
 	const sendMessage = useCallback(
@@ -210,55 +206,59 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 
 				let result = await doFetch(apiMessages, controller.signal);
 
-				// Schema 验证 → 自动重试
+				// Schema 验证 → 循环重试直到通过
 				if (result.schemaJson) {
-					const errors = validateSchema(JSON.parse(result.schemaJson));
-					if (errors.length > 0 && !controller.signal.aborted) {
+					let errors = validateSchema(JSON.parse(result.schemaJson));
+
+					for (let retry = 0; retry < MAX_SCHEMA_RETRIES && errors.length > 0 && !controller.signal.aborted; retry++) {
 						const errorText = errors
 							.map((e) => `${e.path}: ${e.message}`)
 							.join("\n");
 
-						// 添加反馈用户消息
-						const feedbackMsg: ChatMessage = {
-							id: crypto.randomUUID(),
-							role: "user",
-							content: `你生成的 Schema 有以下验证错误，请修正后重新输出完整 JSON：\n${errorText}`,
-							timestamp: Date.now(),
-						};
-						setMessages((prev) => [...prev, feedbackMsg]);
+						// 更新消息状态为重试中
+						setMessages((prev) =>
+							prev.map((m) =>
+								m.id === result.msgId
+									? { ...m, schemaStatus: "retrying" as const }
+									: m,
+							),
+						);
 
-						// 重试（最多 MAX_SCHEMA_RETRIES 次）
-						for (let retry = 0; retry < MAX_SCHEMA_RETRIES; retry++) {
-							apiMessages.push({
-								role: "assistant",
-								content: result.fullContent,
-							});
-							apiMessages.push({
+						// 构建重试请求（不添加用户消息）
+						apiMessages.push(
+							{ role: "assistant", content: result.fullContent },
+							{
 								role: "user",
-								content: feedbackMsg.content,
-							});
+								content: `Schema 验证失败，请修正以下错误后重新输出完整 JSON：\n${errorText}`,
+							},
+						);
 
-							result = await doFetch(apiMessages, controller.signal);
+						// 复用同一条 assistant 消息
+						result = await doFetch(apiMessages, controller.signal, result.msgId);
 
-							if (!result.schemaJson) break;
+						if (!result.schemaJson) break;
+						errors = validateSchema(JSON.parse(result.schemaJson));
+					}
 
-							const retryErrors = validateSchema(JSON.parse(result.schemaJson));
-							if (retryErrors.length === 0) break;
-
-							// 还有错误且还有重试次数
-							if (retry < MAX_SCHEMA_RETRIES - 1 && !controller.signal.aborted) {
-								const retryErrorText = retryErrors
-									.map((e) => `${e.path}: ${e.message}`)
-									.join("\n");
-								const retryFeedback: ChatMessage = {
-									id: crypto.randomUUID(),
-									role: "user",
-									content: `仍有验证错误，请修正：\n${retryErrorText}`,
-									timestamp: Date.now(),
-								};
-								setMessages((prev) => [...prev, retryFeedback]);
+					// 最终应用 Schema
+					const finalSchema = result.schemaJson;
+					if (finalSchema && !controller.signal.aborted) {
+						const finalErrors = validateSchema(JSON.parse(finalSchema));
+						const status = finalErrors.length === 0 ? "applied" : "error";
+						if (status === "applied") {
+							try {
+								onSchema?.(finalSchema);
+							} catch {
+								// 应用失败
 							}
 						}
+						setMessages((prev) =>
+							prev.map((m) =>
+								m.id === result.msgId
+									? { ...m, schema: finalSchema, schemaStatus: status }
+									: m,
+							),
+						);
 					}
 				}
 			} catch (e) {
@@ -273,7 +273,7 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 				abortRef.current = null;
 			}
 		},
-		[isLoading, doFetch],
+		[isLoading, doFetch, onSchema],
 	);
 
 	const stop = useCallback(() => {

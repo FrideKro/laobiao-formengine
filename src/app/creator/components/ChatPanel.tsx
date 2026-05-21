@@ -197,6 +197,12 @@ function AssistantContent({
 			{filteredContent && <div className="whitespace-pre-wrap">{filteredContent}</div>}
 
 			{/* Schema 应用状态 */}
+			{msg.schemaStatus === "retrying" && (
+				<div className="flex items-center gap-1.5 text-xs text-amber-600 bg-amber-50 rounded px-2 py-1">
+					<span className="inline-block animate-spin">⟳</span>
+					<span>Schema 验证中，正在自动修正...</span>
+				</div>
+			)}
 			{msg.schemaStatus === "applied" && (
 				<div className="flex items-center gap-1.5 text-xs text-emerald-600 bg-emerald-50 rounded px-2 py-1">
 					<span>✓</span>

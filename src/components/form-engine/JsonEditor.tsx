@@ -55,8 +55,8 @@ export function JsonEditor({
 	}, []);
 
 	return (
-		<div className={className}>
-			<div className="flex items-center justify-between px-4 py-2.5 border-b bg-muted/50">
+		<div className={`flex flex-col ${className ?? ""}`}>
+			<div className="flex items-center justify-between px-4 py-2.5 border-b bg-muted/50 shrink-0">
 				<div className="flex items-center gap-2">
 					<span className="w-2 h-2 rounded-full bg-emerald-500" />
 					<span className="text-sm font-semibold">Schema JSON</span>
@@ -69,7 +69,7 @@ export function JsonEditor({
 					格式化
 				</button>
 			</div>
-			<div className="h-[400px]">
+			<div className="flex-1 min-h-0">
 				<Editor
 					language="json"
 					value={value}
