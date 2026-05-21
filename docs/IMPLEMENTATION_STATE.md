@@ -20,7 +20,7 @@
 ## 当前模块
 
 - **FormEngine 核心** (`src/lib/form-engine/index.ts`) - 已完整实现（~2370行）
-- **Creator 页面** (`src/app/creator/page.tsx`) - P1 Monaco Editor 集成
+- **Creator 页面** (`src/app/creator/page.tsx`) - 默认首页，含 Monaco Editor
 - **FormPreview 组件** (`src/components/form-engine/FormPreview.tsx`) - 可复用表单预览
 - **JsonEditor 组件** (`src/components/form-engine/JsonEditor.tsx`) - Monaco Editor 封装
 - **Schema 验证** (`src/lib/form-engine/validate-schema.ts`) - 结构验证
@@ -33,7 +33,7 @@
 - **PreviewerPanel** (`src/app/creator/components/Previewer/PreviewerPanel.tsx`) - 三模式切换面板
 - **VisualEditor** (`src/app/creator/components/Previewer/VisualEditor.tsx`) - 可视化编辑器
 - **SchemaList** (`src/app/creator/components/SchemaList.tsx`) - 已保存 Schema 列表
-- **开发预览页** (`src/app/page.tsx`) - 已有，用于调试
+- **根页面** (`src/app/page.tsx`) - 重定向到 /creator
 
 ## 当前数据流
 
@@ -241,6 +241,7 @@ P5 阶段：体验优化。已实现字段卡片内联验证错误、版本历�
 - [x] 全屏自适应布局（移除 max-width 限制，面板高度自适应视口）
 - [x] 帮助菜单（字段类型说明 + Schema 结构参考表格）
 - [x] 系统提示词优化（强化约束，减少交互次数）
+- [x] 根页面重定向到 /creator（移除旧开发预览页）
 
 ---
 
@@ -397,6 +398,7 @@ P5 阶段：体验优化。已实现字段卡片内联验证错误、版本历�
 - 全屏自适应布局：移除 max-w-[1600px] 限制，面板高度改为 calc(100vh-4.5rem) 自适应视口
 - 帮助菜单：头部添加「帮助」按钮，展示字段类型说明和 Schema 结构参考表格
 - 系统提示词优化：强化约束（key 命名规则、必填字段、验证规则列表），减少 AI 交互次数
+- 根页面重定向：`/` 自动跳转 `/creator`，移除旧开发预览页
 
 ## 2026-05-20
 
