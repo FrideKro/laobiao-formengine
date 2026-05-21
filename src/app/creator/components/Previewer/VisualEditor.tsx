@@ -114,6 +114,60 @@ function SortableFieldCard({
 	);
 }
 
+function SortableColumnCard({
+	column,
+	isActive,
+	onClick,
+}: {
+	column: ColumnDef;
+	isActive: boolean;
+	onClick: () => void;
+}) {
+	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+		useSortable({ id: `col-${column.key}` });
+
+	const style = {
+		transform: CSS.Transform.toString(transform),
+		transition,
+		opacity: isDragging ? 0.5 : 1,
+	};
+
+	return (
+		<div
+			ref={setNodeRef}
+			style={style}
+			className={`flex items-center gap-2 px-3 py-2 hover:bg-accent/50 transition-colors ${
+				isActive ? "bg-accent/50" : ""
+			}`}
+		>
+			<button
+				type="button"
+				{...attributes}
+				{...listeners}
+				className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground px-1"
+				aria-label="拖拽排序"
+			>
+				⋮⋮
+			</button>
+			<button
+				type="button"
+				onClick={onClick}
+				className="flex-1 flex items-center gap-2 text-left"
+			>
+				<span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-700">
+					{column.type}
+				</span>
+				<span className="text-sm flex-1 truncate">
+					{column.label ?? column.key}
+				</span>
+				{column.required && (
+					<span className="text-[10px] text-destructive">*</span>
+				)}
+			</button>
+		</div>
+	);
+}
+
 function SortableSection({
 	sectionKey,
 	isCollapsed,
@@ -334,6 +388,37 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 							setEditingField({ ...editingField, sectionIdx: editingField.sectionIdx + shift });
 						}
 					}
+				}
+			}
+		},
+		[updateSchema, editingField, schema],
+	);
+
+	const handleColumnDragEnd = useCallback(
+		(sectionIdx: number, event: DragEndEvent) => {
+			const { active, over } = event;
+			if (!over || active.id === over.id) return;
+
+			const activeKey = String(active.id).replace("col-", "");
+			const overKey = String(over.id).replace("col-", "");
+
+			updateSchema((prev) => ({
+				...prev,
+				sections: prev.sections.map((s, i) => {
+					if (i !== sectionIdx) return s;
+					const cols = s.columns ?? [];
+					const oldIndex = cols.findIndex((c) => c.key === activeKey);
+					const newIndex = cols.findIndex((c) => c.key === overKey);
+					if (oldIndex === -1 || newIndex === -1) return s;
+					return { ...s, columns: arrayMove(cols, oldIndex, newIndex) };
+				}),
+			}));
+
+			if (editingField?.sectionIdx === sectionIdx && editingField?.kind === "column") {
+				const cols = schema?.sections[sectionIdx]?.columns ?? [];
+				const newIdx = cols.findIndex((c) => c.key === overKey);
+				if (newIdx !== -1) {
+					setEditingField({ sectionIdx, fieldIdx: newIdx, kind: "column" });
 				}
 			}
 		},
@@ -732,44 +817,39 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 							{isTable ? (
 								<>
 									{/* Column List */}
-									<div className="divide-y">
-										{(section.columns ?? []).map((col, ci) => (
-											<div
-												key={col.key}
-												className={`flex items-center gap-2 px-3 py-2 hover:bg-accent/50 transition-colors ${
-													editingField?.sectionIdx === si &&
-													editingField?.fieldIdx === ci &&
-													editingField?.kind === "column"
-														? "bg-accent/50"
-														: ""
-												}`}
-											>
-												<button
-													type="button"
-													onClick={() =>
-														setEditingField(
+									<DndContext
+										sensors={sensors}
+										collisionDetection={closestCenter}
+										onDragEnd={(event) => handleColumnDragEnd(si, event)}
+									>
+										<SortableContext
+											items={(section.columns ?? []).map((c) => `col-${c.key}`)}
+											strategy={verticalListSortingStrategy}
+										>
+											<div className="divide-y">
+												{(section.columns ?? []).map((col, ci) => (
+													<SortableColumnCard
+														key={col.key}
+														column={col}
+														isActive={
 															editingField?.sectionIdx === si &&
-																editingField?.fieldIdx === ci &&
-																editingField?.kind === "column"
-																? null
-																: { sectionIdx: si, fieldIdx: ci, kind: "column" },
-														)
-													}
-													className="flex-1 flex items-center gap-2 text-left"
-												>
-													<span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-700">
-														{col.type}
-													</span>
-													<span className="text-sm flex-1 truncate">
-														{col.label ?? col.key}
-													</span>
-													{col.required && (
-														<span className="text-[10px] text-destructive">*</span>
-													)}
-												</button>
+															editingField?.fieldIdx === ci &&
+															editingField?.kind === "column"
+														}
+														onClick={() =>
+															setEditingField(
+																editingField?.sectionIdx === si &&
+																	editingField?.fieldIdx === ci &&
+																	editingField?.kind === "column"
+																	? null
+																	: { sectionIdx: si, fieldIdx: ci, kind: "column" },
+															)
+														}
+													/>
+												))}
 											</div>
-										))}
-									</div>
+										</SortableContext>
+									</DndContext>
 									{/* Add Column */}
 									<button
 										type="button"
