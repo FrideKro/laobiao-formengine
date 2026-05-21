@@ -7,6 +7,7 @@ import { SchemaList } from "./components/SchemaList";
 import { useChat } from "./hooks/useChat";
 import { useCallback, useState } from "react";
 import "../form-engine.css";
+import { schemaTemplates } from "./data/schema-templates";
 
 const EXAMPLE_SCHEMA: Schema = {
 	docType: "leave_request",
@@ -45,6 +46,7 @@ export default function CreatorPage() {
 	const [saveName, setSaveName] = useState("");
 	const [saveStatus, setSaveStatus] = useState<string | null>(null);
 	const [showSchemaList, setShowSchemaList] = useState(false);
+	const [showTemplates, setShowTemplates] = useState(false);
 
 	const handleAISchema = useCallback((json: string) => {
 		setEditorValue(json);
@@ -83,6 +85,18 @@ export default function CreatorPage() {
 		setSchemaError(null);
 		setSchemaJson(json);
 		setSaveName("leave_request");
+	}, []);
+
+	const handleLoadTemplate = useCallback((templateId: string) => {
+		const template = schemaTemplates.find((t) => t.id === templateId);
+		if (template) {
+			const json = JSON.stringify(template.schema, null, 2);
+			setEditorValue(json);
+			setSchemaError(null);
+			setSchemaJson(json);
+			setSaveName(template.id);
+			setShowTemplates(false);
+		}
 	}, []);
 
 	const handleSave = useCallback(async () => {
@@ -136,7 +150,7 @@ export default function CreatorPage() {
 				<div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
 					<div className="flex items-center gap-3">
 						<h1 className="text-lg font-semibold tracking-tight">Creator + Previewer</h1>
-						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P2: 可视化编辑</span>
+						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P3: 规则+计算+模板</span>
 					</div>
 					<div className="flex items-center gap-2">
 						{schemaJson && (
@@ -160,6 +174,27 @@ export default function CreatorPage() {
 								</div>
 							)}
 						</div>
+							<div className="relative">
+								<button type="button" onClick={() => setShowTemplates(!showTemplates)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">模板库</button>
+								{showTemplates && (
+									<div className="absolute right-0 top-full mt-1 w-72 bg-card border rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto">
+										<div className="p-2">
+											<p className="text-xs text-muted-foreground mb-2 px-2">选择模板快速开始</p>
+											{schemaTemplates.map((template) => (
+												<button
+													key={template.id}
+													type="button"
+													onClick={() => handleLoadTemplate(template.id)}
+													className="w-full text-left px-3 py-2 rounded-md hover:bg-accent transition-colors"
+												>
+													<p className="text-sm font-medium">{template.name}</p>
+													<p className="text-xs text-muted-foreground mt-0.5">{template.description}</p>
+												</button>
+											))}
+										</div>
+									</div>
+								)}
+							</div>
 						<button type="button" onClick={handleLoadExample} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">加载示例</button>
 						<button type="button" onClick={handleReset} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">重置</button>
 					</div>

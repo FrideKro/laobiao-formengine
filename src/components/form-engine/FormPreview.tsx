@@ -14,6 +14,8 @@ interface FormPreviewProps {
 	onError?: (error: string | null) => void;
 	/** 表单数据变化回调 */
 	onDataChange?: (data: string) => void;
+	/** 字段点击回调 */
+	onFieldClick?: (fieldKey: string) => void;
 	/** 额外的 CSS 类名 */
 	className?: string;
 }
@@ -22,6 +24,7 @@ export function FormPreview({
 	schemaJson,
 	onError,
 	onDataChange,
+	onFieldClick,
 	className,
 }: FormPreviewProps) {
 	const outputRef = useRef<HTMLTextAreaElement>(null);
@@ -125,6 +128,41 @@ export function FormPreview({
 			output.removeEventListener("input", handleInput);
 		};
 	}, [onDataChange]);
+
+	// 监听字段点击事件
+	useEffect(() => {
+		if (!onFieldClick || formKey === 0) return;
+
+		const handleClick = (e: MouseEvent) => {
+			const target = e.target as HTMLElement;
+			// 查找最近的带有 name 属性的元素
+			const namedEl = target.closest?.("[name]") as HTMLElement;
+			if (namedEl) {
+				const fieldKey = namedEl.getAttribute("name");
+				if (fieldKey) {
+					onFieldClick(fieldKey);
+					return;
+				}
+			}
+			// 查找 radio/checkbox group
+			const groupEl = target.closest?.(
+				'[data-field-key][data-field-type="radio"], [data-field-key][data-field-type="checkbox"]',
+			) as HTMLElement;
+			if (groupEl) {
+				const fieldKey = groupEl.getAttribute("data-field-key");
+				if (fieldKey) {
+					onFieldClick(fieldKey);
+				}
+			}
+		};
+
+		// 使用事件委托，监听 form 容器的 click 事件
+		const formContainer = document.querySelector(`[key="${formKey}"]`)?.parentElement;
+		if (formContainer) {
+			formContainer.addEventListener("click", handleClick);
+			return () => formContainer.removeEventListener("click", handleClick);
+		}
+	}, [formKey, onFieldClick]);
 
 	const formLoaded = formKey > 0;
 

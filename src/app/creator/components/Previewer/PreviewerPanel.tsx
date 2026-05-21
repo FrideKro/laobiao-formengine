@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Schema } from "@/lib/form-engine";
 import { JsonEditor } from "@/components/form-engine/JsonEditor";
 import { FormPreview } from "@/components/form-engine/FormPreview";
@@ -24,6 +24,7 @@ export function PreviewerPanel({
 	schemaError,
 }: PreviewerPanelProps) {
 	const [mode, setMode] = useState<PreviewMode>("json");
+	const [highlightedFieldKey, setHighlightedFieldKey] = useState<string | null>(null);
 
 	// 从 editorValue 解析 schema 供可视化编辑器使用
 	const parsedSchema = useMemo(() => {
@@ -44,6 +45,26 @@ export function PreviewerPanel({
 			onEditorChange(JSON.stringify(schema, null, 2));
 		},
 		[onEditorChange],
+	);
+
+	// JSON 编辑器修改后自动同步到表单预览（如果 JSON 有效）
+	useEffect(() => {
+		if (parsedSchema) {
+			onApply();
+		}
+	}, [parsedSchema, onApply]);
+
+	// 字段点击处理：切换到可视化编辑器并高亮字段
+	const handleFieldClick = useCallback(
+		(fieldKey: string) => {
+			// 切换到可视化模式
+			setMode("visual");
+			// 高亮显示对应的字段
+			setHighlightedFieldKey(fieldKey);
+			// 3秒后取消高亮
+			setTimeout(() => setHighlightedFieldKey(null), 3000);
+		},
+		[],
 	);
 
 	return (
@@ -118,7 +139,7 @@ export function PreviewerPanel({
 			<div className="flex-1 flex flex-col min-h-0">
 				{mode === "visual" ? (
 					<div className="flex-1 overflow-hidden">
-						<VisualEditor schema={parsedSchema} onChange={handleVisualChange} />
+						<VisualEditor schema={parsedSchema} onChange={handleVisualChange} highlightedFieldKey={highlightedFieldKey} />
 					</div>
 				) : mode === "json" ? (
 					<>
@@ -135,7 +156,7 @@ export function PreviewerPanel({
 					</>
 				) : (
 					<div className="flex-1 overflow-y-auto">
-						<FormPreview schemaJson={schemaJson} />
+						<FormPreview schemaJson={schemaJson} onFieldClick={handleFieldClick} />
 					</div>
 				)}
 			</div>

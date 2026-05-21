@@ -18,12 +18,14 @@ import {
 	arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { Schema, Section, FieldDef, ColumnDef } from "@/lib/form-engine";
+import type { Schema, Section, FieldDef, ColumnDef, RuleDef, CalculationDef } from "@/lib/form-engine";
 import { validateSchema } from "@/lib/form-engine/validate-schema";
 
 interface VisualEditorProps {
 	schema: Schema | null;
 	onChange: (schema: Schema) => void;
+	/** 高亮显示的字段 key */
+	highlightedFieldKey?: string | null;
 }
 
 const FIELD_TYPES = [
@@ -61,10 +63,12 @@ const TYPE_BADGE_COLORS: Record<string, string> = {
 function SortableFieldCard({
 	field,
 	isActive,
+	isHighlighted,
 	onClick,
 }: {
 	field: FieldDef;
 	isActive: boolean;
+	isHighlighted: boolean;
 	onClick: () => void;
 }) {
 	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
@@ -82,7 +86,7 @@ function SortableFieldCard({
 			style={style}
 			className={`flex items-center gap-2 px-3 py-2 hover:bg-accent/50 transition-colors ${
 				isActive ? "bg-accent/50" : ""
-			}`}
+			} ${isHighlighted ? "ring-2 ring-primary bg-primary/5" : ""}`}
 		>
 			<button
 				type="button"
@@ -217,7 +221,7 @@ function SortableSection({
 	);
 }
 
-export function VisualEditor({ schema, onChange }: VisualEditorProps) {
+export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEditorProps) {
 	const [editingField, setEditingField] = useState<{
 		sectionIdx: number;
 		fieldIdx: number;
@@ -619,6 +623,20 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		[updateSchema],
 	);
 
+	const handleUpdateRules = useCallback(
+		(rules: RuleDef[]) => {
+			updateSchema((prev) => ({ ...prev, rules }));
+		},
+		[updateSchema],
+	);
+
+	const handleUpdateCalculations = useCallback(
+		(calculations: CalculationDef[]) => {
+			updateSchema((prev) => ({ ...prev, calculations }));
+		},
+		[updateSchema],
+	);
+
 	// 键盘快捷键
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
@@ -731,6 +749,12 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 						</ul>
 					</div>
 				)}
+
+				{/* Rules Editor */}
+				<RulesEditor schema={schema} onUpdate={handleUpdateRules} />
+
+				{/* Calculations Editor */}
+				<CalculationsEditor schema={schema} onUpdate={handleUpdateCalculations} />
 
 				{/* Sections */}
 				<DndContext
@@ -907,6 +931,7 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 																editingField?.fieldIdx === fi &&
 																editingField?.kind === "field"
 															}
+													isHighlighted={highlightedFieldKey === field.key}
 															onClick={() =>
 																setEditingField(
 																	editingField?.sectionIdx === si &&
@@ -1363,6 +1388,329 @@ function OptionsEditor({
 			>
 				+ 添加选项
 			</button>
+		</div>
+	);
+}
+
+const RULE_OPS = [
+	{ value: "==", label: "等于" },
+	{ value: "!=", label: "不等于" },
+	{ value: ">", label: "大于" },
+	{ value: "<", label: "小于" },
+	{ value: ">=", label: "大于等于" },
+	{ value: "<=", label: "小于等于" },
+	{ value: "in", label: "包含在" },
+];
+
+function RulesEditor({
+	schema,
+	onUpdate,
+}: {
+	schema: Schema;
+	onUpdate: (rules: RuleDef[]) => void;
+}) {
+	const rules = schema.rules ?? [];
+
+	// 收集所有字段 key 供选择
+	const allFieldKeys = useMemo(() => {
+		const keys: string[] = [];
+		for (const section of schema.sections) {
+			if (section.fields) {
+				for (const f of section.fields) {
+					keys.push(f.key);
+				}
+			}
+			if (section.columns) {
+				for (const c of section.columns) {
+					keys.push(c.key);
+				}
+			}
+		}
+		return keys;
+	}, [schema]);
+
+	const handleAddRule = () => {
+		onUpdate([
+			...rules,
+			{
+				when: { field: allFieldKeys[0] ?? "", op: "==" as const, value: "" },
+				show: [],
+			},
+		]);
+	};
+
+	const handleRemoveRule = (idx: number) => {
+		onUpdate(rules.filter((_, i) => i !== idx));
+	};
+
+	const handleUpdateWhen = (idx: number, updates: Partial<RuleDef["when"]>) => {
+		onUpdate(
+			rules.map((r, i) =>
+				i === idx ? { ...r, when: { ...r.when, ...updates } } : r,
+			),
+		);
+	};
+
+	const handleUpdateShow = (idx: number, show: string[]) => {
+		onUpdate(rules.map((r, i) => (i === idx ? { ...r, show } : r)));
+	};
+
+	const handleUpdateHide = (idx: number, hide: string[]) => {
+		onUpdate(rules.map((r, i) => (i === idx ? { ...r, hide } : r)));
+	};
+
+	return (
+		<div className="space-y-2">
+			<div className="flex items-center justify-between">
+				<span className="text-xs font-medium text-muted-foreground">规则</span>
+				<button
+					type="button"
+					onClick={handleAddRule}
+					className="text-[11px] text-primary hover:text-primary/80"
+				>
+					+ 添加规则
+				</button>
+			</div>
+			{rules.length === 0 && (
+				<p className="text-[11px] text-muted-foreground/60">暂无规则</p>
+			)}
+			{rules.map((rule, ri) => (
+				<div key={`rule-${rule.when.field}-${rule.when.op}-${String(rule.when.value)}`} className="rounded border bg-background p-2 space-y-2">
+					<div className="flex items-center justify-between">
+						<span className="text-[11px] font-medium text-muted-foreground">
+							规则 {ri + 1}
+						</span>
+						<button
+							type="button"
+							onClick={() => handleRemoveRule(ri)}
+							className="text-[11px] text-destructive hover:text-destructive/80"
+						>
+							×
+						</button>
+					</div>
+
+					{/* When 条件 */}
+					<div className="space-y-1">
+						<span className="text-[10px] text-muted-foreground">当</span>
+						<div className="flex gap-1">
+							<select
+								value={rule.when.field}
+								onChange={(e) => handleUpdateWhen(ri, { field: e.target.value })}
+								className="flex-1 text-[11px] bg-background border rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+							>
+								<option value="">选择字段</option>
+								{allFieldKeys.map((k) => (
+									<option key={k} value={k}>
+										{k}
+									</option>
+								))}
+							</select>
+							<select
+								value={rule.when.op}
+								onChange={(e) =>
+									handleUpdateWhen(ri, {
+										op: e.target.value as RuleDef["when"]["op"],
+									})
+								}
+								className="w-16 text-[11px] bg-background border rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+							>
+								{RULE_OPS.map((op) => (
+									<option key={op.value} value={op.value}>
+										{op.label}
+									</option>
+								))}
+							</select>
+							<input
+								type="text"
+								value={
+									rule.when.value === null || rule.when.value === undefined
+										? ""
+										: String(rule.when.value)
+								}
+								onChange={(e) => handleUpdateWhen(ri, { value: e.target.value })}
+								placeholder="值"
+								className="flex-1 text-[11px] bg-background border rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+							/>
+						</div>
+					</div>
+
+					{/* Show 动作 */}
+					<div className="space-y-1">
+						<span className="text-[10px] text-muted-foreground">显示</span>
+						<div className="flex flex-wrap gap-1">
+							{allFieldKeys.map((k) => (
+								<label
+									key={k}
+									className={`inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
+										rule.show?.includes(k)
+											? "bg-primary/10 text-primary"
+											: "bg-muted text-muted-foreground hover:text-foreground"
+									}`}
+								>
+									<input
+										type="checkbox"
+										checked={rule.show?.includes(k) ?? false}
+										onChange={(e) => {
+											const next = e.target.checked
+												? [...(rule.show ?? []), k]
+												: (rule.show ?? []).filter((s) => s !== k);
+											handleUpdateShow(ri, next);
+										}}
+										className="sr-only"
+									/>
+									{k}
+								</label>
+							))}
+						</div>
+					</div>
+
+					{/* Hide 动作 */}
+					<div className="space-y-1">
+						<span className="text-[10px] text-muted-foreground">隐藏</span>
+						<div className="flex flex-wrap gap-1">
+							{allFieldKeys.map((k) => (
+								<label
+									key={k}
+									className={`inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
+										rule.hide?.includes(k)
+											? "bg-destructive/10 text-destructive"
+											: "bg-muted text-muted-foreground hover:text-foreground"
+									}`}
+								>
+									<input
+										type="checkbox"
+										checked={rule.hide?.includes(k) ?? false}
+										onChange={(e) => {
+											const next = e.target.checked
+												? [...(rule.hide ?? []), k]
+												: (rule.hide ?? []).filter((s) => s !== k);
+											handleUpdateHide(ri, next);
+										}}
+										className="sr-only"
+									/>
+									{k}
+								</label>
+							))}
+						</div>
+					</div>
+				</div>
+			))}
+		</div>
+	);
+}
+
+function CalculationsEditor({
+	schema,
+	onUpdate,
+}: {
+	schema: Schema;
+	onUpdate: (calculations: CalculationDef[]) => void;
+}) {
+	const calculations = schema.calculations ?? [];
+
+	const handleAdd = () => {
+		onUpdate([
+			...calculations,
+			{
+				key: `calc_${calculations.length + 1}`,
+				label: "计算字段",
+				type: "number" as const,
+				compute: "",
+			},
+		]);
+	};
+
+	const handleRemove = (idx: number) => {
+		onUpdate(calculations.filter((_, i) => i !== idx));
+	};
+
+	const handleUpdate = (idx: number, updates: Partial<CalculationDef>) => {
+		onUpdate(calculations.map((c, i) => (i === idx ? { ...c, ...updates } : c)));
+	};
+
+	return (
+		<div className="space-y-2">
+			<div className="flex items-center justify-between">
+				<span className="text-xs font-medium text-muted-foreground">计算字段</span>
+				<button
+					type="button"
+					onClick={handleAdd}
+					className="text-[11px] text-primary hover:text-primary/80"
+				>
+					+ 添加计算字段
+				</button>
+			</div>
+			{calculations.length === 0 && (
+				<p className="text-[11px] text-muted-foreground/60">暂无计算字段</p>
+			)}
+			{calculations.map((calc, ci) => (
+				<div key={calc.key} className="rounded border bg-background p-2 space-y-2">
+					<div className="flex items-center justify-between">
+						<input
+							type="text"
+							value={calc.key}
+							onChange={(e) => handleUpdate(ci, { key: e.target.value })}
+							placeholder="key"
+							className="flex-1 text-[11px] bg-background border rounded px-1.5 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+						/>
+						<button
+							type="button"
+							onClick={() => handleRemove(ci)}
+							className="text-[11px] text-destructive hover:text-destructive/80 px-1 shrink-0"
+						>
+							×
+						</button>
+					</div>
+					<div className="flex gap-1">
+						<input
+							type="text"
+							value={calc.label}
+							onChange={(e) => handleUpdate(ci, { label: e.target.value })}
+							placeholder="label"
+							className="flex-1 text-[11px] bg-background border rounded px-1.5 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+						/>
+						<select
+							value={calc.type}
+							onChange={(e) =>
+								handleUpdate(ci, {
+									type: e.target.value as CalculationDef["type"],
+								})
+							}
+							className="w-16 text-[11px] bg-background border rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+						>
+							<option value="number">数字</option>
+							<option value="string">文本</option>
+						</select>
+					</div>
+					<div>
+						<label className="text-[10px] text-muted-foreground">计算表达式</label>
+						<input
+							type="text"
+							value={calc.compute}
+							onChange={(e) => handleUpdate(ci, { compute: e.target.value })}
+							placeholder="例：SUM(details.amount) 或 field1 + field2"
+							className="w-full text-[11px] bg-background border rounded px-1.5 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+						/>
+					</div>
+					{calc.type === "number" && (
+						<div>
+							<label className="text-[10px] text-muted-foreground">精度（小数位数）</label>
+							<input
+								type="number"
+								value={calc.precision ?? ""}
+								onChange={(e) =>
+									handleUpdate(ci, {
+										precision: e.target.value ? Number(e.target.value) : undefined,
+									})
+								}
+								min={0}
+								max={10}
+								className="w-20 text-[11px] bg-background border rounded px-1.5 py-0.5 outline-none focus:ring-1 focus:ring-ring"
+							/>
+						</div>
+					)}
+				</div>
+			))}
 		</div>
 	);
 }

@@ -2,8 +2,8 @@
 
 ## 项目当前状态
 
-- 当前阶段：P2 - 可视化编辑器增强（已完成）
-- 当前目标：P2 阶段完成，可进入 P3
+- 当前阶段：P3 - 可视化编辑器扩展（进行中）
+- 当前目标：P3 规则编辑器和计算字段编辑器已完成
 - 当前负责人：AI Assistant
 - 最后更新时间：2026-05-21
 
@@ -91,7 +91,7 @@ collectData() 实时采集
 
 # 4. 当前阶段目标（Current Phase Objective）
 
-P2 可视化编辑器增强已完成。目标是提升编辑器 UX 体验，包括：字段/列/分区的拖拽排序、折叠展开、复制、撤销重做、搜索过滤、类型专属属性编辑、选项内联编辑、内联验证等。
+P3 阶段：扩展可视化编辑器功能。已实现规则编辑器（RulesEditor）、计算字段编辑器（CalculationsEditor）、双向实时同步、表单预览联动和 Schema 模板库，支持 when/show/hide 条件规则、计算字段的可视化编辑、JSON 与可视化编辑器的实时同步、表单预览与可视化编辑器的联动以及快速加载预定义模板。下一步可选：导出功能等。
 
 ---
 
@@ -221,13 +221,18 @@ P2 可视化编辑器增强已完成。目标是提升编辑器 UX 体验，包�
 - [x] 表格列拖拽排序（dnd-kit SortableColumnCard）
 - [x] 列类型专属属性（number step/precision, select 选项编辑）
 - [x] 分区复制功能
+- [x] 规则编辑器（RulesEditor，支持 when/show/hide 条件规则）
+- [x] 计算字段编辑器（CalculationsEditor，支持 key/label/type/compute/precision）
+- [x] 可视化编辑器与 JSON 编辑器双向实时同步
+- [x] 表单预览与可视化编辑器联动（点击字段高亮）
+- [x] Schema 模板库（5个预定义模板：请假、报销、采购、联系、问卷）
 
 ---
 
 # 8. 当前进行中（In Progress）
 
-- P2 阶段已完成
-- 可选择进入 P3（规则编辑器、计算字段、模板库等）
+- P3 阶段进行中：规则编辑器、计算字段编辑器、双向实时同步、表单预览联动、Schema 模板库已实现
+- 下一步：导出功能或其他 P3 候选
 
 ---
 
@@ -357,6 +362,11 @@ P2 可视化编辑器增强已完成。目标是提升编辑器 UX 体验，包�
 - 表格列拖拽排序（SortableColumnCard + handleColumnDragEnd）
 - 列类型专属属性（number step/precision, select/radio/checkbox 选项编辑）
 - 分区复制功能（复制按钮，自动添加 _copy 后缀）
+- 规则编辑器（RulesEditor，支持 when/show/hide 条件规则可视化编辑）
+- 计算字段编辑器（CalculationsEditor，支持 key/label/type/compute/precision 属性编辑）
+- 可视化编辑器与 JSON 编辑器双向实时同步（JSON 修改自动更新可视化编辑器和表单预览）
+- 表单预览与可视化编辑器联动（点击字段自动切换到可视化模式并高亮显示）
+- Schema 模板库（5个预定义模板：请假申请、费用报销、采购申请、联系表单、调查问卷）
 
 ## 2026-05-20
 
@@ -372,9 +382,14 @@ P2 可视化编辑器增强已完成。目标是提升编辑器 UX 体验，包�
 
 # 16. 下一阶段候选目标（Candidate Next Steps）
 
-P2 已完成。P3 候选：
-- 实现规则编辑器（rules: when/show/hide）
-- 实现计算字段编辑器（calculations）
+P3 进行中。已完成：
+- [x] 规则编辑器（rules: when/show/hide）
+- [x] 计算字段编辑器（calculations）
+- [x] 可视化编辑器与 JSON 编辑器双向实时同步
+- [x] 表单预览与可视化编辑器联动（点击字段高亮）
+- [x] Schema 模板库
+
+P3 候选：
 - 可视化编辑器与 JSON 编辑器双向实时同步
 - 表单预览与可视化编辑器联动（点击字段高亮）
 - Schema 模板库
