@@ -251,6 +251,25 @@ export default function CreatorPage() {
 		setShowSchemaList(false);
 	}, []);
 
+	const handleDuplicateSchema = useCallback(() => {
+		if (!schemaJson) return;
+		try {
+			const schema = JSON.parse(schemaJson);
+			const newSchema = {
+				...schema,
+				docType: schema.docType ? `${schema.docType}_copy` : undefined,
+				docTitle: schema.docTitle ? `${schema.docTitle} (副本)` : undefined,
+			};
+			const json = JSON.stringify(newSchema, null, 2);
+			setEditorValue(json);
+			setSchemaJson(json);
+			setSaveName(`${saveName || "schema"}_copy`);
+		} catch {
+			setSaveStatus("复制失败：JSON 格式不正确");
+			setTimeout(() => setSaveStatus(null), 3000);
+		}
+	}, [schemaJson, saveName]);
+
 	return (
 		<div className="min-h-screen flex flex-col bg-background">
 			<header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -272,6 +291,7 @@ export default function CreatorPage() {
 								<button type="button" onClick={handleSave} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition-colors">保存</button>
 								<button type="button" onClick={handleExport} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">导出</button>
 								<button type="button" onClick={handleExportHTML} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">导出HTML</button>
+								<button type="button" onClick={handleDuplicateSchema} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">复制</button>
 							</>
 						)}
 						<div className="relative">
