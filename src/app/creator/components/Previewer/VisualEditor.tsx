@@ -113,6 +113,43 @@ function SortableFieldCard({
 	);
 }
 
+function SortableSection({
+	sectionIdx,
+	headerContent,
+	children,
+}: {
+	sectionIdx: number;
+	headerContent: React.ReactNode;
+	children: React.ReactNode;
+}) {
+	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+		useSortable({ id: `section-${sectionIdx}` });
+
+	const style = {
+		transform: CSS.Transform.toString(transform),
+		transition,
+		opacity: isDragging ? 0.5 : 1,
+	};
+
+	return (
+		<div ref={setNodeRef} style={style} className="rounded-lg border bg-card overflow-hidden">
+			<div className="flex items-center gap-1 px-1 py-2 bg-muted/50 border-b">
+				<button
+					type="button"
+					{...attributes}
+					{...listeners}
+					className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground px-1 shrink-0"
+					aria-label="拖拽排序分区"
+				>
+					⋮⋮
+				</button>
+				{headerContent}
+			</div>
+			{children}
+		</div>
+	);
+}
+
 export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 	const [editingField, setEditingField] = useState<{
 		sectionIdx: number;
@@ -162,6 +199,37 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 			}
 		},
 		[updateSchema, editingField, schema],
+	);
+
+	const handleSectionDragEnd = useCallback(
+		(event: DragEndEvent) => {
+			const { active, over } = event;
+			if (!over || active.id === over.id) return;
+
+			const oldIndex = Number(String(active.id).replace("section-", ""));
+			const newIndex = Number(String(over.id).replace("section-", ""));
+			if (Number.isNaN(oldIndex) || Number.isNaN(newIndex)) return;
+
+			updateSchema((prev) => ({
+				...prev,
+				sections: arrayMove(prev.sections, oldIndex, newIndex),
+			}));
+
+			// 更新 editingField 索引
+			if (editingField) {
+				if (editingField.sectionIdx === oldIndex) {
+					setEditingField({ ...editingField, sectionIdx: newIndex });
+				} else {
+					const min = Math.min(oldIndex, newIndex);
+					const max = Math.max(oldIndex, newIndex);
+					if (editingField.sectionIdx >= min && editingField.sectionIdx <= max) {
+						const shift = oldIndex < newIndex ? -1 : 1;
+						setEditingField({ ...editingField, sectionIdx: editingField.sectionIdx + shift });
+					}
+				}
+			}
+		},
+		[updateSchema, editingField],
 	);
 
 	const handleAddSection = useCallback(() => {
@@ -404,46 +472,56 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 				</div>
 
 				{/* Sections */}
+				<DndContext
+					sensors={sensors}
+					collisionDetection={closestCenter}
+					onDragEnd={handleSectionDragEnd}
+				>
+					<SortableContext
+						items={schema.sections.map((_, si) => `section-${si}`)}
+						strategy={verticalListSortingStrategy}
+					>
 				{schema.sections.map((section, si) => {
 					const isTable = section.type === "table";
 					return (
-						<div
-							key={section.key}
-							className="rounded-lg border bg-card overflow-hidden"
+						<SortableSection
+							key={`section-${si}`}
+							sectionIdx={si}
+							headerContent={
+								<>
+									<input
+										type="text"
+										value={section.title ?? ""}
+										onChange={(e) =>
+											handleUpdateSection(si, { title: e.target.value })
+										}
+										className="flex-1 text-sm font-medium bg-transparent outline-none"
+									/>
+									<button
+										type="button"
+										onClick={() =>
+											handleUpdateSection(si, isTable ? { type: undefined, columns: undefined } : { type: "table", fields: undefined })
+										}
+										className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${
+											isTable
+												? "bg-orange-100 text-orange-700"
+												: "bg-muted text-muted-foreground hover:text-foreground"
+										}`}
+										title={isTable ? "切换为普通分区" : "切换为表格分区"}
+									>
+										{isTable ? "表格" : "普通"}
+									</button>
+									<span className="text-xs text-muted-foreground">{section.key}</span>
+									<button
+										type="button"
+										onClick={() => handleRemoveSection(si)}
+										className="text-xs text-destructive hover:text-destructive/80 px-1"
+									>
+										×
+									</button>
+								</>
+							}
 						>
-							{/* Section Header */}
-							<div className="flex items-center gap-2 px-3 py-2 bg-muted/50 border-b">
-								<input
-									type="text"
-									value={section.title ?? ""}
-									onChange={(e) =>
-										handleUpdateSection(si, { title: e.target.value })
-									}
-									className="flex-1 text-sm font-medium bg-transparent outline-none"
-								/>
-								<button
-									type="button"
-									onClick={() =>
-										handleUpdateSection(si, isTable ? { type: undefined, columns: undefined } : { type: "table", fields: undefined })
-									}
-									className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${
-										isTable
-											? "bg-orange-100 text-orange-700"
-											: "bg-muted text-muted-foreground hover:text-foreground"
-									}`}
-									title={isTable ? "切换为普通分区" : "切换为表格分区"}
-								>
-									{isTable ? "表格" : "普通"}
-								</button>
-								<span className="text-xs text-muted-foreground">{section.key}</span>
-								<button
-									type="button"
-									onClick={() => handleRemoveSection(si)}
-									className="text-xs text-destructive hover:text-destructive/80 px-1"
-								>
-									×
-								</button>
-							</div>
 
 							{/* Table section: minRows / maxRows */}
 							{isTable && (
@@ -574,9 +652,11 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 									</button>
 								</>
 							)}
-						</div>
+						</SortableSection>
 					);
 				})}
+				</SortableContext>
+			</DndContext>
 
 				{/* Add Section */}
 				<button
