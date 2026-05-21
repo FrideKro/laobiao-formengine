@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
 	DndContext,
 	closestCenter,
@@ -340,6 +340,28 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		[updateSchema],
 	);
 
+	// 键盘快捷键
+	useEffect(() => {
+		const handleKeyDown = (e: KeyboardEvent) => {
+			const tag = (e.target as HTMLElement).tagName;
+			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+			if (e.key === "Escape") {
+				setEditingField(null);
+			}
+			if ((e.key === "Delete" || e.key === "Backspace") && editingField) {
+				e.preventDefault();
+				if (editingField.kind === "column") {
+					handleRemoveColumn(editingField.sectionIdx, editingField.fieldIdx);
+				} else {
+					handleRemoveField(editingField.sectionIdx, editingField.fieldIdx);
+				}
+			}
+		};
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [editingField, handleRemoveField, handleRemoveColumn]);
+
 	if (!schema) {
 		return (
 			<div className="flex flex-col items-center justify-center h-full text-muted-foreground">
@@ -630,11 +652,13 @@ function FieldPropertyPanel({
 }) {
 	if (!field) return null;
 
+	const fid = `fp-${sectionIdx}-${fieldIdx}`;
 	return (
 		<div className="space-y-3">
 			<div>
-				<label className="text-xs text-muted-foreground">key</label>
+				<label htmlFor={`${fid}-key`} className="text-xs text-muted-foreground">key</label>
 				<input
+					id={`${fid}-key`}
 					type="text"
 					value={field.key}
 					onChange={(e) =>
@@ -644,8 +668,9 @@ function FieldPropertyPanel({
 				/>
 			</div>
 			<div>
-				<label className="text-xs text-muted-foreground">type</label>
+				<label htmlFor={`${fid}-type`} className="text-xs text-muted-foreground">type</label>
 				<select
+					id={`${fid}-type`}
 					value={field.type}
 					onChange={(e) =>
 						onUpdate(sectionIdx, fieldIdx, {
@@ -662,8 +687,9 @@ function FieldPropertyPanel({
 				</select>
 			</div>
 			<div>
-				<label className="text-xs text-muted-foreground">label</label>
+				<label htmlFor={`${fid}-label`} className="text-xs text-muted-foreground">label</label>
 				<input
+					id={`${fid}-label`}
 					type="text"
 					value={field.label ?? ""}
 					onChange={(e) =>
@@ -674,6 +700,7 @@ function FieldPropertyPanel({
 			</div>
 			<div className="flex items-center gap-2">
 				<input
+					id={`${fid}-required`}
 					type="checkbox"
 					checked={field.required ?? false}
 					onChange={(e) =>
@@ -681,11 +708,12 @@ function FieldPropertyPanel({
 					}
 					className="rounded"
 				/>
-				<label className="text-xs text-muted-foreground">必填</label>
+				<label htmlFor={`${fid}-required`} className="text-xs text-muted-foreground">必填</label>
 			</div>
 			<div>
-				<label className="text-xs text-muted-foreground">placeholder</label>
+				<label htmlFor={`${fid}-ph`} className="text-xs text-muted-foreground">placeholder</label>
 				<input
+					id={`${fid}-ph`}
 					type="text"
 					value={field.placeholder ?? ""}
 					onChange={(e) =>
@@ -846,11 +874,13 @@ function ColumnPropertyPanel({
 }) {
 	if (!column) return null;
 
+	const cid = `cp-${sectionIdx}-${colIdx}`;
 	return (
 		<div className="space-y-3">
 			<div>
-				<label className="text-xs text-muted-foreground">key</label>
+				<label htmlFor={`${cid}-key`} className="text-xs text-muted-foreground">key</label>
 				<input
+					id={`${cid}-key`}
 					type="text"
 					value={column.key}
 					onChange={(e) =>
@@ -860,8 +890,9 @@ function ColumnPropertyPanel({
 				/>
 			</div>
 			<div>
-				<label className="text-xs text-muted-foreground">type</label>
+				<label htmlFor={`${cid}-type`} className="text-xs text-muted-foreground">type</label>
 				<select
+					id={`${cid}-type`}
 					value={column.type}
 					onChange={(e) =>
 						onUpdate(sectionIdx, colIdx, {
@@ -878,8 +909,9 @@ function ColumnPropertyPanel({
 				</select>
 			</div>
 			<div>
-				<label className="text-xs text-muted-foreground">label</label>
+				<label htmlFor={`${cid}-label`} className="text-xs text-muted-foreground">label</label>
 				<input
+					id={`${cid}-label`}
 					type="text"
 					value={column.label ?? ""}
 					onChange={(e) =>
@@ -890,6 +922,7 @@ function ColumnPropertyPanel({
 			</div>
 			<div className="flex items-center gap-2">
 				<input
+					id={`${cid}-required`}
 					type="checkbox"
 					checked={column.required ?? false}
 					onChange={(e) =>
@@ -897,11 +930,12 @@ function ColumnPropertyPanel({
 					}
 					className="rounded"
 				/>
-				<label className="text-xs text-muted-foreground">必填</label>
+				<label htmlFor={`${cid}-required`} className="text-xs text-muted-foreground">必填</label>
 			</div>
 			<div>
-				<label className="text-xs text-muted-foreground">placeholder</label>
+				<label htmlFor={`${cid}-ph`} className="text-xs text-muted-foreground">placeholder</label>
 				<input
+					id={`${cid}-ph`}
 					type="text"
 					value={column.placeholder ?? ""}
 					onChange={(e) =>
@@ -911,8 +945,9 @@ function ColumnPropertyPanel({
 				/>
 			</div>
 			<div>
-				<label className="text-xs text-muted-foreground">width</label>
+				<label htmlFor={`${cid}-width`} className="text-xs text-muted-foreground">width</label>
 				<input
+					id={`${cid}-width`}
 					type="text"
 					value={column.width ?? ""}
 					onChange={(e) =>
@@ -925,8 +960,9 @@ function ColumnPropertyPanel({
 			{column.type === "number" && (
 				<div className="flex gap-2">
 					<div className="flex-1">
-						<label className="text-xs text-muted-foreground">min</label>
+						<label htmlFor={`${cid}-min`} className="text-xs text-muted-foreground">min</label>
 						<input
+							id={`${cid}-min`}
 							type="number"
 							value={column.min ?? ""}
 							onChange={(e) =>
@@ -938,8 +974,9 @@ function ColumnPropertyPanel({
 						/>
 					</div>
 					<div className="flex-1">
-						<label className="text-xs text-muted-foreground">max</label>
+						<label htmlFor={`${cid}-max`} className="text-xs text-muted-foreground">max</label>
 						<input
+							id={`${cid}-max`}
 							type="number"
 							value={column.max ?? ""}
 							onChange={(e) =>
@@ -955,8 +992,9 @@ function ColumnPropertyPanel({
 			{["string", "textarea"].includes(column.type) && (
 				<div className="flex gap-2">
 					<div className="flex-1">
-						<label className="text-xs text-muted-foreground">minLength</label>
+						<label htmlFor={`${cid}-minLen`} className="text-xs text-muted-foreground">minLength</label>
 						<input
+							id={`${cid}-minLen`}
 							type="number"
 							value={column.minLength ?? ""}
 							onChange={(e) =>
@@ -968,8 +1006,9 @@ function ColumnPropertyPanel({
 						/>
 					</div>
 					<div className="flex-1">
-						<label className="text-xs text-muted-foreground">maxLength</label>
+						<label htmlFor={`${cid}-maxLen`} className="text-xs text-muted-foreground">maxLength</label>
 						<input
+							id={`${cid}-maxLen`}
 							type="number"
 							value={column.maxLength ?? ""}
 							onChange={(e) =>
