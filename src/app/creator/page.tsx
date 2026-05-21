@@ -136,6 +136,91 @@ export default function CreatorPage() {
 		URL.revokeObjectURL(url);
 	}, [schemaJson, saveName]);
 
+	const handleExportHTML = useCallback(() => {
+		if (!schemaJson) return;
+		try {
+			const schema = JSON.parse(schemaJson);
+			const title = schema.docTitle || schema.docType || "表单";
+
+			// 生成可打印的 HTML
+			let html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>${title}</title>
+<style>
+	body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 0 auto; padding: 40px 20px; color: #333; }
+	h1 { text-align: center; margin-bottom: 30px; }
+	.section { margin-bottom: 24px; border: 1px solid #ddd; border-radius: 4px; padding: 16px; }
+	.section-title { font-weight: 600; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
+	.field { margin-bottom: 12px; display: flex; align-items: baseline; }
+	.field-label { font-weight: 500; min-width: 120px; color: #666; }
+	.field-value { flex: 1; border-bottom: 1px solid #eee; padding-bottom: 4px; min-height: 24px; }
+	.field-required { color: #e53e3e; margin-left: 2px; }
+	table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+	th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+	th { background: #f5f5f5; font-weight: 600; }
+	@media print {
+		body { padding: 0; }
+		.no-print { display: none; }
+	}
+</style>
+</head>
+<body>
+<h1>${title}</h1>`;
+
+			for (const section of schema.sections || []) {
+				html += `\n<div class="section">`;
+				html += `\n<div class="section-title">${section.title || section.key}</div>`;
+
+				if (section.type === "table") {
+					html += `\n<table><thead><tr>`;
+					for (const col of section.columns || []) {
+						html += `<th>${col.label || col.key}${col.required ? '<span class="field-required">*</span>' : ''}</th>`;
+					}
+					html += `</tr></thead><tbody>`;
+					const minRows = section.minRows || 1;
+					for (let i = 0; i < minRows; i++) {
+						html += `<tr>`;
+						for (const _col of section.columns || []) {
+							html += `<td>&nbsp;</td>`;
+						}
+						html += `</tr>`;
+					}
+					html += `</tbody></table>`;
+				} else {
+					for (const field of section.fields || []) {
+						if (field.type === "divider") {
+							html += `<hr style="margin: 12px 0; border: none; border-top: 1px solid #eee;">`;
+						} else if (field.type === "description") {
+							html += `<p style="color: #666; font-size: 14px;">${field.description || ''}</p>`;
+						} else {
+							html += `\n<div class="field">`;
+							html += `<span class="field-label">${field.label || field.key}${field.required ? '<span class="field-required">*</span>' : ''}</span>`;
+							html += `<span class="field-value">&nbsp;</span>`;
+							html += `</div>`;
+						}
+					}
+				}
+
+				html += `\n</div>`;
+			}
+
+			html += `\n</body></html>`;
+
+			const blob = new Blob([html], { type: "text/html" });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = `${saveName || "表单"}.html`;
+			a.click();
+			URL.revokeObjectURL(url);
+		} catch {
+			setSaveStatus("导出失败：JSON 格式不正确");
+			setTimeout(() => setSaveStatus(null), 3000);
+		}
+	}, [schemaJson, saveName]);
+
 	const handleLoadSaved = useCallback((json: string, name: string) => {
 		setEditorValue(json);
 		setSchemaJson(json);
@@ -164,6 +249,7 @@ export default function CreatorPage() {
 								/>
 								<button type="button" onClick={handleSave} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition-colors">保存</button>
 								<button type="button" onClick={handleExport} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">导出</button>
+								<button type="button" onClick={handleExportHTML} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">导出HTML</button>
 							</>
 						)}
 						<div className="relative">
