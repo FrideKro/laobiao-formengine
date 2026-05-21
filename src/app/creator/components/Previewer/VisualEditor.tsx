@@ -508,6 +508,12 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 		[updateSchema, editingField, schema],
 	);
 
+	const handleExpandAll = useCallback(() => setCollapsedSections(new Set()), []);
+	const handleCollapseAll = useCallback(() => {
+		if (!schema) return;
+		setCollapsedSections(new Set(schema.sections.map((_, i) => i)));
+	}, [schema]);
+
 	const handleAddSection = useCallback(() => {
 		updateSchema((prev) => ({
 			...prev,
@@ -821,6 +827,8 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 				<div className="flex items-center gap-1">
 					<button type="button" onClick={undo} disabled={!canUndo} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed border rounded hover:bg-accent/50 transition-colors" title="撤销 (Ctrl+Z)">撤销</button>
 					<button type="button" onClick={redo} disabled={!canRedo} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed border rounded hover:bg-accent/50 transition-colors" title="重做 (Ctrl+Shift+Z)">重做</button>
+					<button type="button" onClick={handleExpandAll} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground border rounded hover:bg-accent/50 transition-colors" title="展开全部分区">展开</button>
+					<button type="button" onClick={handleCollapseAll} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground border rounded hover:bg-accent/50 transition-colors" title="折叠全部分区">折叠</button>
 					<div className="relative">
 						<button type="button" onClick={() => setShowVersionHistory(!showVersionHistory)} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground border rounded hover:bg-accent/50 transition-colors" title="版本历史">历史 ({versions.length})</button>
 						{showVersionHistory && versions.length > 0 && (
