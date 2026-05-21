@@ -270,6 +270,20 @@ export default function CreatorPage() {
 		}
 	}, [schemaJson, saveName]);
 
+	const handleToggleReadonly = useCallback(() => {
+		if (!schemaJson) return;
+		try {
+			const schema = JSON.parse(schemaJson);
+			const newSchema = { ...schema, readonly: !schema.readonly };
+			const json = JSON.stringify(newSchema, null, 2);
+			setEditorValue(json);
+			setSchemaJson(json);
+		} catch {
+			setSaveStatus("操作失败：JSON 格式不正确");
+			setTimeout(() => setSaveStatus(null), 3000);
+		}
+	}, [schemaJson]);
+
 	return (
 		<div className="min-h-screen flex flex-col bg-background">
 			<header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -292,6 +306,7 @@ export default function CreatorPage() {
 								<button type="button" onClick={handleExport} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">导出</button>
 								<button type="button" onClick={handleExportHTML} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">导出HTML</button>
 								<button type="button" onClick={handleDuplicateSchema} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">复制</button>
+								<button type="button" onClick={handleToggleReadonly} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">只读</button>
 							</>
 						)}
 						<div className="relative">
