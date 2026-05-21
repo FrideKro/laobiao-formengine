@@ -251,6 +251,7 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 	const [searchQuery, setSearchQuery] = useState("");
 	const [showVersionHistory, setShowVersionHistory] = useState(false);
 	const [versions, setVersions] = useState<SchemaVersion[]>([]);
+	const [diffVersion, setDiffVersion] = useState<SchemaVersion | null>(null);
 
 	const toggleSectionCollapse = useCallback((idx: number) => {
 		setCollapsedSections((prev) => {
@@ -747,6 +748,51 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 		window.addEventListener("keydown", handleKeyDown);
 		return () => window.removeEventListener("keydown", handleKeyDown);
 	}, [editingField, handleRemoveField, handleRemoveColumn, undo, redo]);
+
+	// 版本对比计算
+	const diffResult = useMemo(() => {
+		if (!diffVersion || !schema) return null;
+		const oldSchema = diffVersion.schema;
+		const changes: { type: "add" | "remove" | "modify"; label: string }[] = [];
+
+		const oldSections = new Map(oldSchema.sections.map((s) => [s.key, s]));
+		const newSections = new Map(schema.sections.map((s) => [s.key, s]));
+
+		// 新增/修改的分区
+		for (const [key, sec] of newSections) {
+			if (!oldSections.has(key)) {
+				changes.push({ type: "add", label: `分区「${sec.title ?? key}」` });
+			} else {
+				const oldSec = oldSections.get(key);
+				const oldFields = new Map((oldSec?.fields ?? []).map((f) => [f.key, f]));
+				const newFields = new Map((sec.fields ?? []).map((f) => [f.key, f]));
+				for (const [fk, nf] of newFields) {
+					if (!oldFields.has(fk)) changes.push({ type: "add", label: `字段「${nf.label ?? fk}」（${sec.title ?? key}）` });
+				}
+				for (const [fk, of] of oldFields) {
+					if (!newFields.has(fk)) changes.push({ type: "remove", label: `字段「${of.label ?? fk}」（${sec.title ?? key}）` });
+				}
+				const oldCols = new Map((oldSec?.columns ?? []).map((c) => [c.key, c]));
+				const newCols = new Map((sec.columns ?? []).map((c) => [c.key, c]));
+				for (const [ck, nc] of newCols) {
+					if (!oldCols.has(ck)) changes.push({ type: "add", label: `列「${nc.label ?? ck}」（${sec.title ?? key}）` });
+				}
+				for (const [ck, oc] of oldCols) {
+					if (!newCols.has(ck)) changes.push({ type: "remove", label: `列「${oc.label ?? ck}」（${sec.title ?? key}）` });
+				}
+			}
+		}
+		for (const [key, sec] of oldSections) {
+			if (!newSections.has(key)) {
+				changes.push({ type: "remove", label: `分区「${sec.title ?? key}」` });
+			}
+		}
+		// docType/docTitle 变更
+		if (oldSchema.docType !== schema.docType) changes.push({ type: "modify", label: `docType: ${oldSchema.docType ?? "(空)"} → ${schema.docType ?? "(空)"}` });
+		if (oldSchema.docTitle !== schema.docTitle) changes.push({ type: "modify", label: `docTitle: ${oldSchema.docTitle ?? "(空)"} → ${schema.docTitle ?? "(空)"}` });
+
+		return changes;
+	}, [diffVersion, schema]);
 
 	if (!schema) {
 		return (
