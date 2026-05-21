@@ -175,7 +175,7 @@ export function FormPreview({
 	return (
 		<div className={className}>
 			{/* 表单渲染区：按 showForm 控制可见性，始终在 DOM 中供 FormEngine 初始化 */}
-			<div className={showForm ? "rounded-xl border bg-card shadow-sm overflow-hidden" : "hidden"}>
+			<div className={showForm ? "" : "hidden"}>
 				<div className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/50">
 					<span className="w-2 h-2 rounded-full bg-sky-500" />
 					<span className="text-sm font-semibold">表单预览</span>
@@ -222,7 +222,7 @@ export function FormPreview({
 			</div>
 
 			{/* 数据输出区：按 showData 控制可见性，始终渲染 textarea 供 FormEngine 写入 */}
-			<div className={showData ? "rounded-xl border bg-card shadow-sm overflow-hidden" : "hidden"}>
+			<div className={showData ? "" : "hidden"}>
 				<div className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/50">
 					<span className="w-2 h-2 rounded-full bg-amber-500" />
 					<span className="text-sm font-semibold">表单数据</span>
