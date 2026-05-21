@@ -221,6 +221,12 @@ function SortableSection({
 	);
 }
 
+interface SchemaVersion {
+	timestamp: number;
+	schema: Schema;
+	description: string;
+}
+
 export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEditorProps) {
 	const [editingField, setEditingField] = useState<{
 		sectionIdx: number;
@@ -229,6 +235,8 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 	} | null>(null);
 	const [collapsedSections, setCollapsedSections] = useState<Set<number>>(new Set());
 	const [searchQuery, setSearchQuery] = useState("");
+	const [showVersionHistory, setShowVersionHistory] = useState(false);
+	const [versions, setVersions] = useState<SchemaVersion[]>([]);
 
 	const toggleSectionCollapse = useCallback((idx: number) => {
 		setCollapsedSections((prev) => {
@@ -285,15 +293,34 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 	const historyIndexRef = useRef<number>(-1);
 	const isUndoRedoRef = useRef(false);
 
-	// 当外部 schema 变化时（非 undo/redo），重置历史
+	// 当外部 schema 变化时（非 undo/redo），重置历史并保存版本
 	useEffect(() => {
 		if (isUndoRedoRef.current) {
 			isUndoRedoRef.current = false;
+			// undo/redo 也保存版本
+			if (schema) {
+				setVersions((prev) => {
+					const newVersions = [
+						...prev,
+						{ timestamp: Date.now(), schema, description: "撤销/重做操作" },
+					];
+					return newVersions.slice(-20); // 保留最近 20 个版本
+				});
+			}
 			return;
 		}
 		if (schema) {
 			historyRef.current = [schema];
 			historyIndexRef.current = 0;
+			// 保存版本
+			setVersions((prev) => {
+				const description = prev.length === 0 ? "初始版本" : "Schema 修改";
+				const newVersions = [
+					...prev,
+					{ timestamp: Date.now(), schema, description },
+				];
+				return newVersions.slice(-20); // 保留最近 20 个版本
+			});
 		}
 	}, [schema]);
 
@@ -688,6 +715,34 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 				<div className="flex items-center gap-1">
 					<button type="button" onClick={undo} disabled={!canUndo} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed border rounded hover:bg-accent/50 transition-colors" title="撤销 (Ctrl+Z)">撤销</button>
 					<button type="button" onClick={redo} disabled={!canRedo} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed border rounded hover:bg-accent/50 transition-colors" title="重做 (Ctrl+Shift+Z)">重做</button>
+					<div className="relative">
+						<button type="button" onClick={() => setShowVersionHistory(!showVersionHistory)} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground border rounded hover:bg-accent/50 transition-colors" title="版本历史">历史 ({versions.length})</button>
+						{showVersionHistory && versions.length > 0 && (
+							<div className="absolute left-0 top-full mt-1 w-64 bg-card border rounded-lg shadow-lg z-50 max-h-80 overflow-y-auto">
+								<div className="p-2">
+									<p className="text-xs font-medium text-muted-foreground mb-2 px-1">版本历史（最近 {versions.length} 个）</p>
+									{[...versions].reverse().map((version) => (
+										<button
+											key={version.timestamp}
+											type="button"
+											onClick={() => {
+												onChange(version.schema);
+												setShowVersionHistory(false);
+											}}
+											className="w-full text-left px-2 py-1.5 rounded hover:bg-accent transition-colors"
+										>
+											<div className="flex items-center justify-between">
+												<span className="text-xs font-medium">{version.description}</span>
+												<span className="text-[10px] text-muted-foreground">
+													{new Date(version.timestamp).toLocaleTimeString()}
+												</span>
+											</div>
+										</button>
+									))}
+								</div>
+							</div>
+						)}
+					</div>
 					<input
 						type="text"
 						value={searchQuery}
