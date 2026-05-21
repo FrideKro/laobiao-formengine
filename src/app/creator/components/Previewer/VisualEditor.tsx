@@ -170,6 +170,7 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		kind: "field" | "column";
 	} | null>(null);
 	const [collapsedSections, setCollapsedSections] = useState<Set<number>>(new Set());
+	const [searchQuery, setSearchQuery] = useState("");
 
 	const toggleSectionCollapse = useCallback((idx: number) => {
 		setCollapsedSections((prev) => {
@@ -191,6 +192,35 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		() => (schema ? validateSchema(schema) : []),
 		[schema],
 	);
+
+	const query = searchQuery.toLowerCase();
+	const matchesField = useCallback(
+		(f: FieldDef) => {
+			if (!query) return true;
+			return (
+				f.key.toLowerCase().includes(query) ||
+				(f.label ?? "").toLowerCase().includes(query)
+			);
+		},
+		[query],
+	);
+
+	// 搜索时自动展开有匹配字段的分区
+	useEffect(() => {
+		if (!query || !schema) return;
+		const matching = new Set<number>();
+		schema.sections.forEach((s, si) => {
+			const fields = s.fields ?? [];
+			if (fields.some(matchesField)) matching.add(si);
+		});
+		setCollapsedSections((prev) => {
+			const next = new Set(prev);
+			for (const si of next) {
+				if (matching.has(si)) next.delete(si);
+			}
+			return next;
+		});
+	}, [query, schema, matchesField]);
 
 	// Undo/Redo 历史
 	const historyRef = useRef<Schema[]>([]);
@@ -537,8 +567,15 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 				<div className="flex items-center gap-1">
 					<button type="button" onClick={undo} disabled={!canUndo} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed border rounded hover:bg-accent/50 transition-colors" title="撤销 (Ctrl+Z)">撤销</button>
 					<button type="button" onClick={redo} disabled={!canRedo} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed border rounded hover:bg-accent/50 transition-colors" title="重做 (Ctrl+Shift+Z)">重做</button>
+					<input
+						type="text"
+						value={searchQuery}
+						onChange={(e) => setSearchQuery(e.target.value)}
+						placeholder="搜索字段..."
+						className="ml-auto w-32 text-xs bg-background border rounded px-2 py-1 outline-none focus:ring-1 focus:ring-ring"
+					/>
 					{validationErrors.length > 0 && (
-						<span className="ml-auto text-[11px] text-destructive">{validationErrors.length} 个问题</span>
+						<span className="text-[11px] text-destructive">{validationErrors.length} 个问题</span>
 					)}
 				</div>
 
@@ -756,24 +793,25 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 										>
 											<div className="divide-y">
 												{(section.fields ?? []).map((field, fi) => (
-													<SortableFieldCard
-														key={field.key}
-														field={field}
-														isActive={
-															editingField?.sectionIdx === si &&
-															editingField?.fieldIdx === fi &&
-															editingField?.kind === "field"
-														}
-														onClick={() =>
-															setEditingField(
+													<div key={field.key} className={matchesField(field) ? "" : "hidden"}>
+														<SortableFieldCard
+															field={field}
+															isActive={
 																editingField?.sectionIdx === si &&
-																	editingField?.fieldIdx === fi &&
-																	editingField?.kind === "field"
-																	? null
-																	: { sectionIdx: si, fieldIdx: fi, kind: "field" },
-															)
-														}
-													/>
+																editingField?.fieldIdx === fi &&
+																editingField?.kind === "field"
+															}
+															onClick={() =>
+																setEditingField(
+																	editingField?.sectionIdx === si &&
+																		editingField?.fieldIdx === fi &&
+																		editingField?.kind === "field"
+																		? null
+																		: { sectionIdx: si, fieldIdx: fi, kind: "field" },
+																)
+															}
+														/>
+													</div>
 												))}
 											</div>
 										</SortableContext>
