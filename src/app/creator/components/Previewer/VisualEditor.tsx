@@ -461,6 +461,24 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		[updateSchema],
 	);
 
+	const handleDuplicateSection = useCallback(
+		(idx: number) => {
+			updateSchema((prev) => {
+				const source = prev.sections[idx];
+				if (!source) return prev;
+				const copy: Section = {
+					...structuredClone(source),
+					key: `${source.key}_copy`,
+					title: `${source.title} (副本)`,
+				};
+				const newSections = [...prev.sections];
+				newSections.splice(idx + 1, 0, copy);
+				return { ...prev, sections: newSections };
+			});
+		},
+		[updateSchema],
+	);
+
 	const handleAddField = useCallback(
 		(sectionIdx: number) => {
 			updateSchema((prev) => ({
@@ -771,6 +789,14 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 										{isTable ? "表格" : "普通"}
 									</button>
 									<span className="text-xs text-muted-foreground">{section.key}</span>
+									<button
+										type="button"
+										onClick={() => handleDuplicateSection(si)}
+										className="text-xs text-muted-foreground hover:text-foreground px-1"
+										title="复制分区"
+									>
+										+
+									</button>
 									<button
 										type="button"
 										onClick={() => handleRemoveSection(si)}
