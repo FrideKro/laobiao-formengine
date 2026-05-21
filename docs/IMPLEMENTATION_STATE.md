@@ -2,8 +2,8 @@
 
 ## 项目当前状态
 
-- 当前阶段：P2 - 可视化编辑器增强
-- 当前目标：改进编辑器 UX 体验
+- 当前阶段：P2 - 可视化编辑器增强（已完成）
+- 当前目标：P2 阶段完成，可进入 P3
 - 当前负责人：AI Assistant
 - 最后更新时间：2026-05-21
 
@@ -91,7 +91,7 @@ collectData() 实时采集
 
 # 4. 当前阶段目标（Current Phase Objective）
 
-增强 Schema 验证，确保输入的 JSON 符合 FormEngine 规范，提供详细的错误反馈，提升用户体验，减少无效输入，支持嵌套结构验证，覆盖普通 section、表格 section 和 column 验证，支持递归验证，区分不同 section 类型的验证逻辑，统一验证规则，支持验证规则的可维护性、扩展性、可测试性、文档化、集成部署、监控优化和扩展定制
+P2 可视化编辑器增强已完成。目标是提升编辑器 UX 体验，包括：字段/列/分区的拖拽排序、折叠展开、复制、撤销重做、搜索过滤、类型专属属性编辑、选项内联编辑、内联验证等。
 
 ---
 
@@ -138,6 +138,24 @@ collectData() 实时采集
 - [x] 创建 PreviewerPanel 组件（可视化 / JSON / 预览三模式切换）
 - [x] 创建 VisualEditor 组件（字段列表 + 属性编辑面板）
 - [x] 重构 Creator 页面为两栏布局（对话 / Previewer）
+- [x] 嵌套字段编辑（ObjectChildrenEditor）
+- [x] 表格分区列编辑（ColumnPropertyPanel）
+- [x] 分区类型切换（普通/表格）
+- [x] 字段拖拽排序（dnd-kit）
+- [x] 分区拖拽排序（dnd-kit SortableSection）
+- [x] 表格列拖拽排序（dnd-kit SortableColumnCard）
+- [x] 分区折叠/展开
+- [x] 分区复制功能
+- [x] 字段复制功能
+- [x] 键盘快捷键（Escape/Delete/Ctrl+Z/Ctrl+Shift+Z）
+- [x] 撤销/重做（50 步历史）
+- [x] 字段搜索过滤
+- [x] 字段类型专属属性编辑
+- [x] 列类型专属属性编辑
+- [x] 选项内联编辑（OptionsEditor）
+- [x] 可视化编辑器内联验证
+- [x] 分区布局列数配置
+- [x] 无障碍访问修复（label-input htmlFor/id）
 
 ---
 
@@ -190,12 +208,26 @@ collectData() 实时采集
 - [x] 字段复制功能（Duplicate Field）
 - [x] JSON 复制按钮
 - [x] 修复 AI 配置 NaN fallback、sensenova reasoning 兼容、Schema 按钮 bug
+- [x] 键盘快捷键（Escape 取消选中，Delete/Backspace 删除字段/列）
+- [x] 无障碍访问修复（label-input htmlFor/id 关联）
+- [x] 分区拖拽排序（dnd-kit SortableSection）
+- [x] 分区折叠/展开功能
+- [x] 字段类型专属属性编辑（number/string/date/file/description/通用高级属性）
+- [x] 选项内联编辑（select/radio/checkbox 的 OptionsEditor）
+- [x] 可视化编辑器内联验证（实时 Schema 验证 + 错误摘要）
+- [x] 分区布局列数配置（layout 输入框，1-6 列）
+- [x] 撤销/重做功能（Ctrl+Z / Ctrl+Shift+Z，历史记录栈 50 步）
+- [x] 字段搜索过滤（按 key/label 搜索，自动展开匹配分区）
+- [x] 表格列拖拽排序（dnd-kit SortableColumnCard）
+- [x] 列类型专属属性（number step/precision, select 选项编辑）
+- [x] 分区复制功能
 
 ---
 
 # 8. 当前进行中（In Progress）
 
-- 等待下一步指示
+- P2 阶段已完成
+- 可选择进入 P3（规则编辑器、计算字段、模板库等）
 
 ---
 
@@ -312,6 +344,19 @@ collectData() 实时采集
 - 添加字段复制功能（复制字段按钮，自动插入到当前字段之后）
 - JSON 模式添加「复制 JSON」按钮
 - Creator 页面标题更新为 P2 阶段
+- 添加键盘快捷键（Escape 取消选中，Delete/Backspace 删除字段/列）
+- 修复所有 label-input 关联的无障碍访问问题（htmlFor/id）
+- 分区拖拽排序（dnd-kit SortableSection，拖拽手柄 + 索引同步）
+- 分区折叠/展开功能（折叠按钮 ▼/▶，折叠时隐藏内容）
+- 字段类型专属属性编辑（number min/max/step/precision, string minLength/maxLength, date validAfter/validBefore, file accept/maxFiles, description 内容, 通用 layout/readonly/disabled）
+- 选项内联编辑（OptionsEditor，支持增删改 label/value）
+- 可视化编辑器内联验证（实时显示 Schema 验证错误摘要）
+- 分区布局列数配置（layout 输入，1-6 列）
+- 撤销/重做功能（Ctrl+Z/Ctrl+Shift+Z，50 步历史，工具栏按钮）
+- 字段搜索过滤（工具栏搜索框，按 key/label 过滤，自动展开匹配分区）
+- 表格列拖拽排序（SortableColumnCard + handleColumnDragEnd）
+- 列类型专属属性（number step/precision, select/radio/checkbox 选项编辑）
+- 分区复制功能（复制按钮，自动添加 _copy 后缀）
 
 ## 2026-05-20
 
@@ -327,11 +372,13 @@ collectData() 实时采集
 
 # 16. 下一阶段候选目标（Candidate Next Steps）
 
-- 实现可视化编辑器（拖拽排序）
-- 实现 AI API 代理
-- 实现 Schema 存储层
-- 实现配置文件系统
-- 添加验证测试用例
+P2 已完成。P3 候选：
+- 实现规则编辑器（rules: when/show/hide）
+- 实现计算字段编辑器（calculations）
+- 可视化编辑器与 JSON 编辑器双向实时同步
+- 表单预览与可视化编辑器联动（点击字段高亮）
+- Schema 模板库
+- 导出为 PDF/Word
 
 ---
 
