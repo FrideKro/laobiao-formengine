@@ -115,10 +115,14 @@ function SortableFieldCard({
 
 function SortableSection({
 	sectionIdx,
+	isCollapsed,
+	onToggleCollapse,
 	headerContent,
 	children,
 }: {
 	sectionIdx: number;
+	isCollapsed: boolean;
+	onToggleCollapse: () => void;
 	headerContent: React.ReactNode;
 	children: React.ReactNode;
 }) {
@@ -143,9 +147,17 @@ function SortableSection({
 				>
 					⋮⋮
 				</button>
+				<button
+					type="button"
+					onClick={onToggleCollapse}
+					className="text-muted-foreground hover:text-foreground px-1 shrink-0 text-xs"
+					aria-label={isCollapsed ? "展开分区" : "折叠分区"}
+				>
+					{isCollapsed ? "▶" : "▼"}
+				</button>
 				{headerContent}
 			</div>
-			{children}
+			{!isCollapsed && children}
 		</div>
 	);
 }
@@ -156,6 +168,16 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		fieldIdx: number;
 		kind: "field" | "column";
 	} | null>(null);
+	const [collapsedSections, setCollapsedSections] = useState<Set<number>>(new Set());
+
+	const toggleSectionCollapse = useCallback((idx: number) => {
+		setCollapsedSections((prev) => {
+			const next = new Set(prev);
+			if (next.has(idx)) next.delete(idx);
+			else next.add(idx);
+			return next;
+		});
+	}, []);
 
 	const sensors = useSensors(
 		useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -487,6 +509,8 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 						<SortableSection
 							key={`section-${si}`}
 							sectionIdx={si}
+							isCollapsed={collapsedSections.has(si)}
+							onToggleCollapse={() => toggleSectionCollapse(si)}
 							headerContent={
 								<>
 									<input
