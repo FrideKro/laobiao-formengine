@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	DndContext,
 	closestCenter,
@@ -192,10 +192,55 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		[schema],
 	);
 
+	// Undo/Redo 历史
+	const historyRef = useRef<Schema[]>([]);
+	const historyIndexRef = useRef<number>(-1);
+	const isUndoRedoRef = useRef(false);
+
+	// 当外部 schema 变化时（非 undo/redo），重置历史
+	useEffect(() => {
+		if (isUndoRedoRef.current) {
+			isUndoRedoRef.current = false;
+			return;
+		}
+		if (schema) {
+			historyRef.current = [schema];
+			historyIndexRef.current = 0;
+		}
+	}, [schema]);
+
+	const undo = useCallback(() => {
+		if (historyIndexRef.current <= 0) return;
+		historyIndexRef.current -= 1;
+		isUndoRedoRef.current = true;
+		onChange(historyRef.current[historyIndexRef.current]);
+	}, [onChange]);
+
+	const redo = useCallback(() => {
+		if (historyIndexRef.current >= historyRef.current.length - 1) return;
+		historyIndexRef.current += 1;
+		isUndoRedoRef.current = true;
+		onChange(historyRef.current[historyIndexRef.current]);
+	}, [onChange]);
+
+	const canUndo = historyIndexRef.current > 0;
+	const canRedo = historyIndexRef.current < historyRef.current.length - 1;
+
 	const updateSchema = useCallback(
 		(updater: (prev: Schema) => Schema) => {
 			if (!schema) return;
-			onChange(updater(schema));
+			const newSchema = updater(schema);
+			// 推入历史
+			const idx = historyIndexRef.current;
+			historyRef.current = historyRef.current.slice(0, idx + 1);
+			historyRef.current.push(newSchema);
+			if (historyRef.current.length > 50) {
+				historyRef.current.shift();
+			} else {
+				historyIndexRef.current = idx + 1;
+			}
+			isUndoRedoRef.current = true;
+			onChange(newSchema);
 		},
 		[schema, onChange],
 	);
@@ -444,6 +489,18 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 	// 键盘快捷键
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
+			// Undo/Redo（全局生效，包括输入框内）
+			if ((e.metaKey || e.ctrlKey) && e.key === "z" && !e.shiftKey) {
+				e.preventDefault();
+				undo();
+				return;
+			}
+			if ((e.metaKey || e.ctrlKey) && (e.key === "y" || (e.key === "z" && e.shiftKey))) {
+				e.preventDefault();
+				redo();
+				return;
+			}
+
 			const tag = (e.target as HTMLElement).tagName;
 			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
@@ -461,7 +518,7 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		};
 		window.addEventListener("keydown", handleKeyDown);
 		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [editingField, handleRemoveField, handleRemoveColumn]);
+	}, [editingField, handleRemoveField, handleRemoveColumn, undo, redo]);
 
 	if (!schema) {
 		return (
@@ -476,6 +533,15 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		<div className="flex h-full">
 			{/* 左侧：字段列表 */}
 			<div className="flex-1 overflow-y-auto p-4 space-y-4">
+				{/* 工具栏 */}
+				<div className="flex items-center gap-1">
+					<button type="button" onClick={undo} disabled={!canUndo} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed border rounded hover:bg-accent/50 transition-colors" title="撤销 (Ctrl+Z)">撤销</button>
+					<button type="button" onClick={redo} disabled={!canRedo} className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed border rounded hover:bg-accent/50 transition-colors" title="重做 (Ctrl+Shift+Z)">重做</button>
+					{validationErrors.length > 0 && (
+						<span className="ml-auto text-[11px] text-destructive">{validationErrors.length} 个问题</span>
+					)}
+				</div>
+
 				{/* Schema 基本信息 */}
 				<div className="space-y-2">
 					<div className="flex items-center gap-2">
