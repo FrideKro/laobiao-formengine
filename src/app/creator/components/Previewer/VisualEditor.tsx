@@ -258,6 +258,30 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 		[updateSchema],
 	);
 
+	const handleDuplicateField = useCallback(
+		(sectionIdx: number, fieldIdx: number) => {
+			updateSchema((prev) => ({
+				...prev,
+				sections: prev.sections.map((s, i) => {
+					if (i !== sectionIdx) return s;
+					const fields = s.fields ?? [];
+					const source = fields[fieldIdx];
+					if (!source) return s;
+					const copy: FieldDef = {
+						...structuredClone(source),
+						key: `${source.key}_copy`,
+						label: `${source.label ?? source.key} (副本)`,
+					};
+					const newFields = [...fields];
+					newFields.splice(fieldIdx + 1, 0, copy);
+					return { ...s, fields: newFields };
+				}),
+			}));
+			setEditingField({ sectionIdx, fieldIdx: fieldIdx + 1, kind: "field" });
+		},
+		[updateSchema],
+	);
+
 	const handleAddColumn = useCallback(
 		(sectionIdx: number) => {
 			updateSchema((prev) => ({
@@ -580,6 +604,7 @@ export function VisualEditor({ schema, onChange }: VisualEditorProps) {
 							}
 							onUpdate={handleUpdateField}
 							onRemove={handleRemoveField}
+							onDuplicate={handleDuplicateField}
 						/>
 					)}
 				</div>
@@ -594,12 +619,14 @@ function FieldPropertyPanel({
 	field,
 	onUpdate,
 	onRemove,
+	onDuplicate,
 }: {
 	sectionIdx: number;
 	fieldIdx: number;
 	field: FieldDef | undefined;
 	onUpdate: (si: number, fi: number, updates: Partial<FieldDef>) => void;
 	onRemove: (si: number, fi: number) => void;
+	onDuplicate: (si: number, fi: number) => void;
 }) {
 	if (!field) return null;
 
@@ -680,13 +707,22 @@ function FieldPropertyPanel({
 					选项配置请在 JSON 编辑器中编辑
 				</p>
 			)}
-			<button
-				type="button"
-				onClick={() => onRemove(sectionIdx, fieldIdx)}
-				className="w-full px-3 py-1.5 text-xs text-destructive border border-destructive rounded hover:bg-destructive/10 transition-colors"
-			>
-				删除字段
-			</button>
+			<div className="flex gap-2">
+				<button
+					type="button"
+					onClick={() => onDuplicate(sectionIdx, fieldIdx)}
+					className="flex-1 px-3 py-1.5 text-xs text-muted-foreground border rounded hover:bg-accent/50 transition-colors"
+				>
+					复制字段
+				</button>
+				<button
+					type="button"
+					onClick={() => onRemove(sectionIdx, fieldIdx)}
+					className="flex-1 px-3 py-1.5 text-xs text-destructive border border-destructive rounded hover:bg-destructive/10 transition-colors"
+				>
+					删除字段
+				</button>
+			</div>
 		</div>
 	);
 }

@@ -2,8 +2,8 @@
 
 ## 项目当前状态
 
-- 当前阶段：P1 - 可视化编辑器增强（完成）
-- 当前目标：所有 P1 功能已完成，等待下一步指示
+- 当前阶段：P2 - 可视化编辑器增强
+- 当前目标：改进编辑器 UX 体验
 - 当前负责人：AI Assistant
 - 最后更新时间：2026-05-21
 
@@ -187,6 +187,9 @@ collectData() 实时采集
 - [x] 表格分区列编辑（ColumnPropertyPanel，支持列的增删改、width、min/max 等属性）
 - [x] Schema 验证测试用例（34 个测试，覆盖基础结构、section、field、column、嵌套递归等）
 - [x] ChatPanel 消息持久化（localStorage）+ 自动滚动
+- [x] 字段复制功能（Duplicate Field）
+- [x] JSON 复制按钮
+- [x] 修复 AI 配置 NaN fallback、sensenova reasoning 兼容、Schema 按钮 bug
 
 ---
 
@@ -306,6 +309,9 @@ collectData() 实时采集
 - 修复 Schema 按钮发送空消息的 bug（改为 onLoadSchema 回调）
 - 兼容 sensenova 的 reasoning 字段格式（SSE 流解析）
 - 修复 AI 配置中 NaN fallback bug（temperature/maxTokens）
+- 添加字段复制功能（复制字段按钮，自动插入到当前字段之后）
+- JSON 模式添加「复制 JSON」按钮
+- Creator 页面标题更新为 P2 阶段
 
 ## 2026-05-20
 

@@ -136,7 +136,7 @@ export default function CreatorPage() {
 				<div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
 					<div className="flex items-center gap-3">
 						<h1 className="text-lg font-semibold tracking-tight">Creator + Previewer</h1>
-						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P1: 模式切换</span>
+						<span className="text-xs text-muted-foreground border rounded-full px-2 py-0.5">P2: 可视化编辑</span>
 					</div>
 					<div className="flex items-center gap-2">
 						{schemaJson && (

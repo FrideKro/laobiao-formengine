@@ -84,7 +84,14 @@ export function PreviewerPanel({
 					预览
 				</button>
 				{mode === "json" && (
-					<div className="ml-auto px-3">
+					<div className="ml-auto px-3 flex items-center gap-1">
+						<button
+							type="button"
+							onClick={() => navigator.clipboard.writeText(editorValue)}
+							className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded hover:bg-accent"
+						>
+							复制 JSON
+						</button>
 						<button
 							type="button"
 							onClick={onApply}
