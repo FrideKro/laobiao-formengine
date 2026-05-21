@@ -4,6 +4,7 @@ import type { Schema } from "@/lib/form-engine";
 import { useCallback, useState } from "react";
 import "../form-engine.css";
 import { ChatPanel } from "./components/ChatPanel";
+import { HelpMenu } from "./components/HelpMenu";
 import { PreviewerPanel } from "./components/Previewer/PreviewerPanel";
 import { SchemaList } from "./components/SchemaList";
 import { schemaTemplates } from "./data/schema-templates";
@@ -343,6 +344,7 @@ export default function CreatorPage() {
 								<input type="file" accept=".json" onChange={handleImportFile} className="hidden" />
 							</label>
 						<button type="button" onClick={handleLoadExample} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">加载示例</button>
+						<HelpMenu />
 						<button type="button" onClick={handleReset} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-muted-foreground border rounded-md hover:bg-accent hover:text-accent-foreground transition-colors">重置</button>
 					</div>
 				</div>
