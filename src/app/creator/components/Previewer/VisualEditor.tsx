@@ -65,11 +65,13 @@ function SortableFieldCard({
 	isActive,
 	isHighlighted,
 	onClick,
+	errors,
 }: {
 	field: FieldDef;
 	isActive: boolean;
 	isHighlighted: boolean;
 	onClick: () => void;
+	errors?: string[];
 }) {
 	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
 		useSortable({ id: field.key });
@@ -114,6 +116,11 @@ function SortableFieldCard({
 					<span className="text-[10px] text-destructive">*</span>
 				)}
 			</button>
+			{errors && errors.length > 0 && (
+				<span className="text-[10px] text-destructive shrink-0" title={errors.join("\n")}>
+					⚠ {errors.length}
+				</span>
+			)}
 		</div>
 	);
 }
@@ -122,10 +129,12 @@ function SortableColumnCard({
 	column,
 	isActive,
 	onClick,
+	errors,
 }: {
 	column: ColumnDef;
 	isActive: boolean;
 	onClick: () => void;
+	errors?: string[];
 }) {
 	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
 		useSortable({ id: `col-${column.key}` });
@@ -168,6 +177,11 @@ function SortableColumnCard({
 					<span className="text-[10px] text-destructive">*</span>
 				)}
 			</button>
+			{errors && errors.length > 0 && (
+				<span className="text-[10px] text-destructive shrink-0" title={errors.join("\n")}>
+					⚠ {errors.length}
+				</span>
+			)}
 		</div>
 	);
 }
@@ -258,6 +272,42 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 		() => (schema ? validateSchema(schema) : []),
 		[schema],
 	);
+
+	// 将验证错误按字段/列分组，用于内联显示
+	const { sectionErrors, fieldErrors, columnErrors } = useMemo(() => {
+		const sErrs: Map<number, string[]> = new Map();
+		const fErrs: Map<string, string[]> = new Map();
+		const cErrs: Map<string, string[]> = new Map();
+		for (const err of validationErrors) {
+			// 解析路径：$.sections[N].fields[M].xxx 或 $.sections[N].columns[M].xxx
+			const secMatch = err.path.match(/^\.sections\[(\d+)\]/);
+			if (!secMatch) continue;
+			const si = Number(secMatch[1]);
+			const fieldMatch = err.path.match(/\.fields\[(\d+)\]/);
+			const colMatch = err.path.match(/\.columns\[(\d+)\]/);
+			if (fieldMatch && schema) {
+				const fi = Number(fieldMatch[1]);
+				const field = schema.sections[si]?.fields?.[fi];
+				if (field) {
+					const key = `${si}-${field.key}`;
+					if (!fErrs.has(key)) fErrs.set(key, []);
+					fErrs.get(key)?.push(err.message);
+				}
+			} else if (colMatch && schema) {
+				const ci = Number(colMatch[1]);
+				const col = schema.sections[si]?.columns?.[ci];
+				if (col) {
+					const key = `${si}-${col.key}`;
+					if (!cErrs.has(key)) cErrs.set(key, []);
+					cErrs.get(key)?.push(err.message);
+				}
+			} else {
+				if (!sErrs.has(si)) sErrs.set(si, []);
+				sErrs.get(si)?.push(err.message);
+			}
+		}
+		return { sectionErrors: sErrs, fieldErrors: fErrs, columnErrors: cErrs };
+	}, [validationErrors, schema]);
 
 	const query = searchQuery.toLowerCase();
 	const matchesField = useCallback(
@@ -868,6 +918,9 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 										{isTable ? "表格" : "普通"}
 									</button>
 									<span className="text-xs text-muted-foreground">{section.key}</span>
+									{sectionErrors.has(si) && (
+										<span className="text-[10px] text-destructive" title={sectionErrors.get(si)?.join('\n')}>⚠ {sectionErrors.get(si)?.length}</span>
+									)}
 									<button
 										type="button"
 										onClick={() => handleDuplicateSection(si)}
@@ -941,6 +994,7 @@ export function VisualEditor({ schema, onChange, highlightedFieldKey }: VisualEd
 															editingField?.fieldIdx === ci &&
 															editingField?.kind === "column"
 														}
+														errors={columnErrors.get(`${si}-${col.key}`)}
 														onClick={() =>
 															setEditingField(
 																editingField?.sectionIdx === si &&
