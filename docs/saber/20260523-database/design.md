@@ -61,7 +61,9 @@ src/
 │   │   ├── index.ts           # 数据库连接
 │   │   ├── schema.ts          # Drizzle schema 定义
 │   │   ├── migrate.ts         # 迁移逻辑
-│   │   └── database.config.ts # 配置文件
+│   │   ├── init.ts            # 初始化逻辑（自动迁移）
+│   │   ├── database.config.ts # 配置文件
+│   │   └── migrations/        # 迁移文件目录
 │   ├── repositories/
 │   │   └── template-repository.ts
 │   ├── services/
@@ -73,6 +75,9 @@ src/
 │           ├── route.ts       # 列表和创建
 │           └── [id]/
 │               └── route.ts   # 单个模板操作
+scripts/
+└── migrate-data.ts            # 现有 JSON 数据迁移脚本
+drizzle.config.ts              # Drizzle Kit 配置（项目根目录）
 ```
 
 ---
@@ -282,17 +287,23 @@ POST /api/templates/import
 **请求体**：
 ```json
 {
+  "name": "leave_request",  // 可选，不传则从 schema.name 或 schema.docType 自动生成
   "schema": { ... },
-  "overwrite": false
+  "overwrite": false  // true 时按 name 匹配，存在则覆盖；false 时 name 重复则报错
 }
 ```
+
+**name 生成规则**：
+1. 优先使用请求体中的 `name`
+2. 其次使用 `schema.name`
+3. 最后使用 `schema.docType` + 随机后缀
 
 **响应**：
 ```json
 {
   "id": "uuid",
-  "name": "imported_template",
-  "created": true
+  "name": "leave_request",
+  "created": true  // true 表示新建，false 表示覆盖更新
 }
 ```
 
@@ -508,15 +519,51 @@ src/lib/db/
 ```typescript
 // drizzle.config.ts
 import type { Config } from 'drizzle-kit';
+import { databaseConfig } from './src/lib/db/database.config';
 
-export default {
-  schema: './src/lib/db/schema.ts',
-  out: './src/lib/db/migrations',
-  dialect: 'sqlite',
-  dbCredentials: {
-    url: process.env.SQLITE_PATH || './data/form-engine.db'
+function getDrizzleConfig(): Config {
+  const baseConfig = {
+    schema: './src/lib/db/schema.ts',
+    out: './src/lib/db/migrations',
+  };
+
+  switch (databaseConfig.type) {
+    case 'postgresql':
+      return {
+        ...baseConfig,
+        dialect: 'postgresql',
+        dbCredentials: {
+          host: databaseConfig.postgresql!.host,
+          port: databaseConfig.postgresql!.port,
+          database: databaseConfig.postgresql!.database,
+          user: databaseConfig.postgresql!.user,
+          password: process.env.PG_PASSWORD,
+        },
+      };
+    case 'mysql':
+      return {
+        ...baseConfig,
+        dialect: 'mysql',
+        dbCredentials: {
+          host: databaseConfig.mysql!.host,
+          port: databaseConfig.mysql!.port,
+          database: databaseConfig.mysql!.database,
+          user: databaseConfig.mysql!.user,
+          password: process.env.MYSQL_PASSWORD,
+        },
+      };
+    default:
+      return {
+        ...baseConfig,
+        dialect: 'sqlite',
+        dbCredentials: {
+          url: process.env.SQLITE_PATH || './data/form-engine.db',
+        },
+      };
   }
-} satisfies Config;
+}
+
+export default getDrizzleConfig() satisfies Config;
 ```
 
 ### 迁移脚本
@@ -613,6 +660,86 @@ bun run db:migrate
    - 运行 `bun run db:generate` 生成迁移文件
    - 提交迁移文件到版本控制
    - 部署后手动运行 `bun run db:migrate`
+
+---
+
+## 数据迁移
+
+### 现有 JSON 数据迁移
+
+将现有的 JSON 文件模板迁移到数据库：
+
+```typescript
+// scripts/migrate-data.ts
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { createDatabase } from '../src/lib/db';
+import { templates } from '../src/lib/db/schema';
+import { runMigrations } from '../src/lib/db/migrate';
+
+async function migrateJsonToDatabase() {
+  // 先运行数据库迁移
+  await runMigrations();
+  
+  const db = createDatabase();
+  const schemasDir = join(process.cwd(), 'public', 'schemas');
+  const indexFile = join(schemasDir, 'index.json');
+  
+  // 读取索引文件
+  const index = JSON.parse(readFileSync(indexFile, 'utf-8'));
+  const schemas = index.schemas || [];
+  
+  console.log(`开始迁移 ${schemas.length} 个模板...`);
+  
+  for (const item of schemas) {
+    const fileName = `${item.name}.json`;
+    const filePath = join(schemasDir, fileName);
+    
+    try {
+      const schema = JSON.parse(readFileSync(filePath, 'utf-8'));
+      const now = new Date().toISOString();
+      
+      await db.insert(templates).values({
+        id: crypto.randomUUID(),
+        name: item.name,
+        docType: item.docType || item.name,
+        docTitle: item.docTitle || item.name,
+        description: null,
+        category: null,
+        tags: JSON.stringify([]),
+        version: 1,
+        status: 'published',  // 现有模板默认为已发布
+        schemaJson: JSON.stringify(schema),
+        createdAt: item.createdAt || now,
+        updatedAt: item.updatedAt || now,
+      });
+      
+      console.log(`✓ 迁移模板: ${item.name}`);
+    } catch (error) {
+      console.error(`✗ 迁移失败: ${item.name}`, error);
+    }
+  }
+  
+  console.log('迁移完成');
+  process.exit(0);
+}
+
+migrateJsonToDatabase().catch(console.error);
+```
+
+**运行迁移**：
+
+```bash
+# 运行数据迁移脚本
+bun run scripts/migrate-data.ts
+```
+
+**迁移注意事项**：
+- 迁移脚本会保留原有的 `createdAt` 和 `updatedAt` 时间戳
+- 现有模板默认状态为 `published`
+- 现有模板的 `docType` 和 `docTitle` 从 JSON 文件中提取
+- 迁移失败的模板会打印错误信息，但不会中断整个迁移过程
+- 建议在迁移前备份现有的 JSON 文件
 
 ---
 
