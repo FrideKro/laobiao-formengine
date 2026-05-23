@@ -6,11 +6,13 @@
 
 ### 设计目标
 
-1. 新增模板管理模块，支持完整 CRUD、分类、标签、版本管理、批量操作、导入导出
+1. 新增模板管理模块，支持完整 CRUD、分类、标签、批量操作、导入导出
 2. 将 creator 更名为 editor，功能拆分为独立组件
 3. 提取 FormViewer 为共享组件，editor 复用它
 4. 引入 shadcn/ui 组件库
 5. 采用模块化架构，便于后续扩展
+
+> **注**：版本管理功能（历史版本、回滚）不在本次迭代范围内，后续扩展。
 
 ### 技术选型
 
@@ -18,6 +20,39 @@
 - **路由**：Next.js App Router
 - **布局**：侧边栏导航
 - **状态管理**：React Hooks（局部状态）
+- **数据库**：SQLite + Drizzle ORM（Phase 1 已完成，见 `src/lib/db/schema.ts`）
+- **API**：RESTful `/api/templates`（Phase 1 已完成）
+
+### 数据模型
+
+数据库 schema 已在 Phase 1 实现，模板表核心字段：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | text (PK) | 唯一标识 |
+| name | text (unique) | 模板名称 |
+| docType | text | 文档类型 |
+| docTitle | text | 文档标题 |
+| description | text | 描述 |
+| category | text | 分类 |
+| tags | text (JSON) | 标签数组 |
+| version | integer | 版本号 |
+| status | text | 状态（draft/published） |
+| schemaJson | text | Schema JSON |
+| createdAt | text | 创建时间 |
+| updatedAt | text | 更新时间 |
+
+详细的 schema 定义见 `src/lib/db/schema.ts`，API 路由见 `src/app/api/templates/`。
+
+### Creator 迁移策略
+
+现有 `/creator` 页面将逐步迁移：
+
+1. **第一阶段**：新建 `/templates` 和 `/templates/new` 路由，新旧并存
+2. **第二阶段**：将 creator 中的核心组件（SchemaList、ChatPanel、PreviewerPanel）重构为独立组件
+3. **第三阶段**：将 `/creator` 重定向到 `/templates`，移除旧路由
+
+迁移期间旧路由通过 `redirect()` 保持兼容，不会产生死链。
 
 ---
 
@@ -98,7 +133,7 @@ modules/templates/
 | 模块 | 路由 | 功能 | 优先级 |
 |------|------|------|--------|
 | 仪表盘 | `/dashboard` | 首页，展示概览信息 | P1 |
-| 模板管理 | `/templates` | 模板 CRUD、分类、标签、版本管理 | P1 |
+| 模板管理 | `/templates` | 模板 CRUD、分类、标签、批量操作 | P1 |
 | 表单编辑器 | `/templates/edit/[id]` | 编辑模板（通过模板管理进入） | P1 |
 | 数据管理 | `/data` | 表单数据查看、导出 | P2 |
 | 统计分析 | `/analytics` | 使用统计、数据分析 | P3 |
@@ -703,7 +738,7 @@ src/app/
 3. **系统设置模块** — 应用配置、偏好设置
 4. **用户管理** — 用户认证、权限控制
 5. **模板市场** — 公共模板分享和下载
-6. **版本管理** — 模板历史版本、回滚
+6. **版本管理** — 模板历史版本、回滚（后续迭代）
 7. **协作编辑** — 多人同时编辑模板
 8. **API 文档** — 自动生成 API 文档
 
@@ -713,7 +748,7 @@ src/app/
 
 本设计为 LaoBiao FormEngine 控制台进行了大更新，主要包括：
 
-1. **新增模板管理模块** — 支持完整 CRUD、分类、标签、版本管理、批量操作、导入导出
+1. **新增模板管理模块** — 支持完整 CRUD、分类、标签、批量操作、导入导出
 2. **重构页面结构** — 采用模块化架构，便于后续扩展
 3. **提取可复用组件** — FormViewer、FormEditor、Sidebar 等
 4. **引入 shadcn/ui** — 统一 UI 组件库
