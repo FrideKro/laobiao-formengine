@@ -168,9 +168,9 @@ export function FormPreview({
   const formLoaded = formKey > 0;
 
   return (
-    <div className={className}>
+    <div className={`flex flex-col h-full ${className ?? ""}`}>
       {/* 表单渲染区：按 showForm 控制可见性，始终在 DOM 中供 FormEngine 初始化 */}
-      <div className={showForm ? "" : "hidden"}>
+      <div className={`flex flex-col min-h-0 ${showForm ? "flex-1" : "hidden"}`}>
         <div className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/50">
           <span className="w-2 h-2 rounded-full bg-sky-500" />
           <span className="text-sm font-semibold">表单预览</span>
@@ -204,12 +204,16 @@ export function FormPreview({
             </div>
           </div>
         ) : (
-          <div key={formKey} className="p-4 sm:p-6" ref={formContainerRef} />
+          <div
+            key={formKey}
+            className="p-4 sm:p-6 overflow-auto flex-1 min-h-0"
+            ref={formContainerRef}
+          />
         )}
       </div>
 
       {/* 数据输出区：按 showData 控制可见性，始终渲染 textarea 供 FormEngine 写入 */}
-      <div className={showData ? "" : "hidden"}>
+      <div className={`flex flex-col min-h-0 ${showData ? "flex-1" : "hidden"}`}>
         <div className="flex items-center gap-2 px-4 py-2.5 border-b bg-muted/50">
           <span className="w-2 h-2 rounded-full bg-amber-500" />
           <span className="text-sm font-semibold">表单数据</span>
@@ -217,7 +221,7 @@ export function FormPreview({
         <textarea
           ref={outputRef}
           readOnly
-          className="w-full h-[200px] p-4 text-xs font-mono leading-relaxed bg-background text-foreground resize-none outline-none cursor-default"
+          className="w-full flex-1 min-h-0 p-4 text-xs font-mono leading-relaxed bg-background text-foreground resize-none outline-none cursor-default"
           placeholder="填写表单后数据将实时显示..."
           spellCheck={false}
         />

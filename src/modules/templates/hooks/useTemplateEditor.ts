@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { validateSchema } from "@/lib/form-engine/validate-schema";
 import { templateApi } from "../api/template-api";
-import type { Template, CreateTemplateInput, UpdateTemplateInput } from "../types/template";
+import type { CreateTemplateInput, Template, UpdateTemplateInput } from "../types/template";
 
 interface TemplateMetadata {
   name: string;
@@ -31,29 +32,61 @@ interface UseTemplateEditorOptions {
 export function useTemplateEditor(options: UseTemplateEditorOptions = {}) {
   const { initialTemplate, onSave, onCancel } = options;
 
-  const [metadata, setMetadata] = useState<TemplateMetadata>(() => {
-    if (initialTemplate) {
-      let tags: string[] = [];
-      try {
-        tags = JSON.parse(initialTemplate.tags);
-      } catch {
-        // ignore
-      }
-      return {
-        name: initialTemplate.name,
-        docType: initialTemplate.docType,
-        docTitle: initialTemplate.docTitle,
-        description: initialTemplate.description || "",
-        category: initialTemplate.category || "",
-        tags,
-      };
-    }
-    return defaultMetadata;
-  });
-
-  const [schemaJson, setSchemaJson] = useState(initialTemplate?.schemaJson || "");
+  const [metadata, setMetadata] = useState<TemplateMetadata>(defaultMetadata);
+  const [editorValue, setEditorValue] = useState("");
+  const [schemaJson, setSchemaJson] = useState("");
+  const [schemaError, setSchemaError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // initialTemplate 异步加载后，同步到编辑器状态
+  useEffect(() => {
+    if (!initialTemplate) return;
+    let tags: string[] = [];
+    try {
+      tags = JSON.parse(initialTemplate.tags);
+    } catch {
+      // ignore
+    }
+    setMetadata({
+      name: initialTemplate.name,
+      docType: initialTemplate.docType,
+      docTitle: initialTemplate.docTitle,
+      description: initialTemplate.description || "",
+      category: initialTemplate.category || "",
+      tags,
+    });
+    // 格式化 JSON 以便在编辑器中阅读
+    let formatted = initialTemplate.schemaJson || "";
+    try {
+      formatted = JSON.stringify(JSON.parse(formatted), null, 2);
+    } catch {
+      // 解析失败则保持原样
+    }
+    setEditorValue(formatted);
+    setSchemaJson(formatted);
+  }, [initialTemplate]);
+
+  // editorValue 变化时自动验证并同步到 schemaJson
+  useEffect(() => {
+    if (!editorValue.trim()) {
+      setSchemaJson("");
+      setSchemaError(null);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(editorValue);
+      const errors = validateSchema(parsed);
+      if (errors.length > 0) {
+        setSchemaError(errors.map((e) => `${e.path}: ${e.message}`).join("; "));
+        return;
+      }
+      setSchemaJson(editorValue);
+      setSchemaError(null);
+    } catch {
+      // JSON 不完整或无效，不更新 schemaJson
+    }
+  }, [editorValue]);
 
   const updateMetadata = useCallback((updates: Partial<TemplateMetadata>) => {
     setMetadata((prev) => ({ ...prev, ...updates }));
@@ -109,11 +142,13 @@ export function useTemplateEditor(options: UseTemplateEditorOptions = {}) {
 
   return {
     metadata,
+    editorValue,
     schemaJson,
+    schemaError,
     saving,
     error,
     updateMetadata,
-    setSchemaJson,
+    setEditorValue,
     save,
     cancel: onCancel,
   };

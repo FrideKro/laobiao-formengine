@@ -14,10 +14,10 @@ export interface ChatMessage {
 const STORAGE_KEY = "creator-chat-messages";
 const MAX_SCHEMA_RETRIES = 3;
 
-function loadMessages(): ChatMessage[] {
+function loadMessages(key: string): ChatMessage[] {
   if (typeof window === "undefined") return [];
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(key);
     if (!stored) return [];
     const parsed = JSON.parse(stored);
     if (Array.isArray(parsed)) return parsed as ChatMessage[];
@@ -27,9 +27,9 @@ function loadMessages(): ChatMessage[] {
   return [];
 }
 
-function saveMessages(messages: ChatMessage[]) {
+function saveMessages(key: string, messages: ChatMessage[]) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    localStorage.setItem(key, JSON.stringify(messages));
   } catch {
     // localStorage 可能已满，忽略
   }
@@ -38,9 +38,11 @@ function saveMessages(messages: ChatMessage[]) {
 interface UseChatOptions {
   /** 收到 AI Schema 时的回调 */
   onSchema?: (schemaJson: string) => void;
+  /** localStorage 存储键名 */
+  storageKey?: string;
 }
 
-export function useChat({ onSchema }: UseChatOptions = {}) {
+export function useChat({ onSchema, storageKey = STORAGE_KEY }: UseChatOptions = {}) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,14 +51,14 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
 
   // 客户端挂载后从 localStorage 加载消息
   useEffect(() => {
-    setMessages(loadMessages());
+    setMessages(loadMessages(storageKey));
     setMounted(true);
-  }, []);
+  }, [storageKey]);
 
   // 持久化到 localStorage
   useEffect(() => {
-    if (mounted) saveMessages(messages);
-  }, [messages, mounted]);
+    if (mounted) saveMessages(storageKey, messages);
+  }, [messages, mounted, storageKey]);
 
   /**
    * 执行一次 API 请求并处理流式响应。
@@ -282,8 +284,8 @@ export function useChat({ onSchema }: UseChatOptions = {}) {
     stop();
     setMessages([]);
     setError(null);
-    localStorage.removeItem(STORAGE_KEY);
-  }, [stop]);
+    localStorage.removeItem(storageKey);
+  }, [stop, storageKey]);
 
   return { messages, isLoading, error, mounted, sendMessage, stop, clear };
 }

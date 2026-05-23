@@ -39,7 +39,7 @@ export default function RootLayout({
               <Separator orientation="vertical" className="h-6" />
               <span className="text-sm text-muted-foreground">LAO BIAO</span>
             </header>
-            <main className="flex-1">{children}</main>
+            <main className="flex-1 min-h-0 overflow-auto">{children}</main>
           </SidebarInset>
         </SidebarProvider>
         <Toaster />

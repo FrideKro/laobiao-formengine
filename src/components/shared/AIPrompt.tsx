@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { Send, Loader2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Loader2, Send } from "lucide-react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 type AIPromptStatus = "idle" | "analyzing" | "generating" | "success" | "error";
 
@@ -27,7 +27,7 @@ const statusConfig: Record<AIPromptStatus, { label: string; color: string }> = {
 export function AIPrompt({
   onSubmit,
   status,
-  statusMessage,
+  statusMessage = "空闲",
   placeholder = "请描述你想要的表单...",
   disabled = false,
   className,
@@ -35,7 +35,7 @@ export function AIPrompt({
   const [input, setInput] = useState("");
 
   const handleSubmit = useCallback(
-    (e: React.FormEvent) => {
+    (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!input.trim() || disabled) return;
       onSubmit(input.trim());
@@ -49,6 +49,9 @@ export function AIPrompt({
 
   return (
     <div className={className}>
+      <p className={`text-xs my-1.5 px-1 h-4 ${config.color}`}>
+        {statusMessage || config.label || " "}
+      </p>
       <form onSubmit={handleSubmit} className="flex gap-2">
         <Input
           value={input}
@@ -58,18 +61,9 @@ export function AIPrompt({
           className="flex-1"
         />
         <Button type="submit" size="icon" disabled={!input.trim() || disabled || isLoading}>
-          {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Send className="h-4 w-4" />
-          )}
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </form>
-      {(status !== "idle" || statusMessage) && (
-        <p className={`text-xs mt-1.5 ${config.color}`}>
-          {statusMessage || config.label}
-        </p>
-      )}
     </div>
   );
 }

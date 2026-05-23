@@ -1,11 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { ArrowLeft, Save } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { EditorPanel } from "@/components/form-engine/EditorPanel";
+import { FormViewer } from "@/components/form-engine/FormViewer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -13,20 +14,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { FormEditor } from "@/components/form-engine/FormEditor";
 import { useTemplateEditor } from "@/modules/templates/hooks/useTemplateEditor";
+import { generateSchema } from "@/modules/templates/utils/generate-schema";
+import "@/app/form-engine.css";
 
 export default function NewTemplatePage() {
   const router = useRouter();
 
   const {
     metadata,
+    editorValue,
     schemaJson,
+    schemaError,
     saving,
     error,
     updateMetadata,
-    setSchemaJson,
+    setEditorValue,
     save,
   } = useTemplateEditor({
     onSave: (template) => {
@@ -39,18 +42,7 @@ export default function NewTemplatePage() {
   };
 
   const handleAIGenerate = async (prompt: string): Promise<string> => {
-    const res = await fetch("/api/ai", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt }),
-    });
-
-    if (!res.ok) {
-      throw new Error("AI 生成失败");
-    }
-
-    const data = await res.json();
-    return data.schema;
+    return generateSchema(prompt, schemaJson || undefined);
   };
 
   return (
@@ -116,29 +108,19 @@ export default function NewTemplatePage() {
             />
           </div>
         </div>
-        <div className="mt-4 space-y-2">
-          <Label htmlFor="description">描述</Label>
-          <Textarea
-            id="description"
-            value={metadata.description}
-            onChange={(e) => updateMetadata({ description: e.target.value })}
-            placeholder="模板描述..."
-            rows={2}
-          />
-        </div>
-        {error && (
-          <p className="text-sm text-destructive mt-2">{error}</p>
-        )}
+        {error && <p className="text-sm text-destructive mt-2">{error}</p>}
       </div>
 
-      {/* 编辑器区域 */}
-      <div className="flex-1 p-4 min-h-0">
-        <FormEditor
-          initialSchema={schemaJson}
-          onSchemaChange={setSchemaJson}
+      {/* 编辑器区域：左侧编辑器 + 右侧预览 */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4 p-4 min-h-0">
+        <EditorPanel
+          editorValue={editorValue}
+          onEditorChange={setEditorValue}
           onAIGenerate={handleAIGenerate}
-          className="h-full"
+          schemaError={schemaError}
+          className="min-h-0"
         />
+        <FormViewer schemaJson={schemaJson} className="min-h-0" />
       </div>
     </div>
   );
