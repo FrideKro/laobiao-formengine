@@ -2,10 +2,10 @@
 
 ## 项目当前状态
 
-- 当前阶段：Phase 1 - 基础架构搭建
-- 当前目标：引入 shadcn/ui，创建根布局和侧边栏导航
+- 当前阶段：Phase 1 - 基础架构搭建（已完成）
+- 当前目标：Phase 1 已完成，准备进入 Phase 2
 - 当前负责人：AI Agent
-- 最后更新时间：2026-05-23
+- 最后更新时间：2026-05-24
 
 ---
 
@@ -53,18 +53,24 @@
 
 # 4. 当前阶段目标（Current Phase Objective）
 
-Phase 1：基础架构搭建
+Phase 1：基础架构搭建（已完成）
 - 引入 shadcn/ui 组件（button、input、card、tabs、badge、sidebar 等）
 - 创建根布局 `src/app/layout.tsx`（包含侧边栏）
 - 创建 Sidebar 组件
 - 创建 dashboard 页面
 - 根页面重定向到 `/dashboard`
 
+Phase 2：模板管理模块（待开始）
+- 创建模板列表页面
+- 实现模板搜索、筛选功能
+- 实现模板批量操作
+- 创建模板卡片组件
+
 ---
 
 # 5. 当前最小可验证步骤（Next Smallest Valid Step）
 
-安装 shadcn/ui 组件并验证组件可用。
+Phase 1 已完成。下一步：创建模板列表页面（Phase 2）。
 
 ---
 
@@ -93,6 +99,13 @@ Phase 1：基础架构搭建
 - [x] 用户审阅批准
 - [x] 数据库支持（Phase 1 - SQLite + Drizzle ORM）
 - [x] 模板 CRUD API
+- [x] Phase 1：基础架构搭建
+  - [x] 安装 shadcn/ui 组件
+  - [x] 创建 AppSidebar 组件
+  - [x] 更新根布局集成侧边栏
+  - [x] 创建 Dashboard 页面
+  - [x] 更新根页面重定向到 `/dashboard`
+  - [x] 验证所有页面可正常访问
 
 ---
 
@@ -139,15 +152,25 @@ Phase 1：基础架构搭建
 
 # 14. 本阶段验证要求（Validation Requirements）
 
-- [ ] shadcn/ui 组件可正常渲染
-- [ ] 侧边栏导航可正常工作
-- [ ] Dashboard 页面可正常访问
-- [ ] 根页面正确重定向到 `/dashboard`
-- [ ] 现有 `/creator` 页面不受影响
+- [x] shadcn/ui 组件可正常渲染
+- [x] 侧边栏导航可正常工作
+- [x] Dashboard 页面可正常访问（HTTP 200）
+- [x] 根页面正确重定向到 `/dashboard`（HTTP 307）
+- [x] 现有 `/creator` 页面不受影响（HTTP 200）
 
 ---
 
 # 15. 最近变更（Recent Changes）
+
+## 2026-05-24
+
+- 完成 Phase 1 基础架构搭建
+- 安装 shadcn/ui 组件（button、input、card、tabs、badge、sidebar 等）
+- 创建 AppSidebar 组件（`src/components/layout/AppSidebar.tsx`）
+- 更新根布局，集成侧边栏导航
+- 创建 Dashboard 页面（`src/app/dashboard/page.tsx`）
+- 更新根页面重定向到 `/dashboard`
+- 验证所有页面可正常访问
 
 ## 2026-05-23
 
