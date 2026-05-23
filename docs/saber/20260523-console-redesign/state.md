@@ -2,8 +2,8 @@
 
 ## 项目当前状态
 
-- 当前阶段：Phase 2 - 模板管理模块（已完成）
-- 当前目标：Phase 2 已完成，准备进入 Phase 3
+- 当前阶段：Phase 3 - 表单编辑器模块（已完成）
+- 当前目标：Phase 3 已完成，准备进入 Phase 4
 - 当前负责人：AI Agent
 - 最后更新时间：2026-05-24
 
@@ -69,17 +69,25 @@ Phase 2：模板管理模块（已完成）
 - 实现搜索、筛选功能
 - 实现批量操作
 
-Phase 3：表单编辑器模块（待开始）
-- 提取 FormViewer 为共享组件
-- 创建 FormEditor 组件
-- 创建模板新建/编辑页面
+Phase 3：表单编辑器模块（已完成）
+- 提取 FormViewer 为共享组件（`src/components/form-engine/FormViewer.tsx`）
+- 创建 AIPrompt 组件（`src/components/shared/AIPrompt.tsx`）
+- 创建 FormEditor 组件（`src/components/form-engine/FormEditor.tsx`）
+- 创建 useTemplateEditor hook
+- 创建模板新建页面（`/templates/new`）
+- 创建模板编辑页面（`/templates/edit/[id]`）
+- 创建模板预览页面（`/templates/view/[id]`）
 - 集成 AI 交互
+
+Phase 4：Creator 迁移（待开始）
+- 将 `/creator` 重定向到 `/templates`
+- 移除旧路由
 
 ---
 
 # 5. 当前最小可验证步骤（Next Smallest Valid Step）
 
-Phase 2 已完成。下一步：提取 FormViewer 为共享组件（Phase 3）。
+Phase 3 已完成。下一步：Creator 迁移（Phase 4）。
 
 ---
 
@@ -123,6 +131,16 @@ Phase 2 已完成。下一步：提取 FormViewer 为共享组件（Phase 3）�
   - [x] 创建模板列表页面（`/templates`）
   - [x] 实现搜索、筛选功能
   - [x] 实现批量操作
+  - [x] 验证页面功能
+- [x] Phase 3：表单编辑器模块
+  - [x] 提取 FormViewer 为共享组件
+  - [x] 创建 AIPrompt 组件
+  - [x] 创建 FormEditor 组件
+  - [x] 创建 useTemplateEditor hook
+  - [x] 创建模板新建页面（`/templates/new`）
+  - [x] 创建模板编辑页面（`/templates/edit/[id]`）
+  - [x] 创建模板预览页面（`/templates/view/[id]`）
+  - [x] 集成 AI 交互
   - [x] 验证页面功能
 
 ---
@@ -182,6 +200,14 @@ Phase 2 已完成。下一步：提取 FormViewer 为共享组件（Phase 3）�
 
 ## 2026-05-24
 
+- 完成 Phase 3 表单编辑器模块
+- 提取 FormViewer 为共享组件
+- 创建 AIPrompt、FormEditor 组件
+- 创建 useTemplateEditor hook
+- 创建模板新建/编辑/预览页面
+- 集成 AI 交互
+- 验证页面功能正常
+
 - 完成 Phase 2 模板管理模块
 - 创建模板管理模块结构（`src/modules/templates/`）
 - 创建模板 API 客户端、useTemplates hook、TemplateCard 组件
@@ -207,8 +233,7 @@ Phase 2 已完成。下一步：提取 FormViewer 为共享组件（Phase 3）�
 
 # 16. 下一阶段候选目标（Candidate Next Steps）
 
-- Phase 3：表单编辑器模块（FormViewer 提取、FormEditor、AI 交互）
-- Phase 4：模板详情视图（预览、导入）
+- Phase 4：Creator 迁移（重定向 /creator 到 /templates）
 - Phase 5：Creator 迁移
 
 ---
