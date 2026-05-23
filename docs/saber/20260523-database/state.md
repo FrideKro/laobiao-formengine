@@ -61,7 +61,7 @@
 
 # 5. 当前最小可验证步骤（Next Smallest Valid Step）
 
-安装 Drizzle ORM 和 better-sqlite3 依赖，创建数据库配置文件。
+完成最终验证并提交所有更改。
 
 ---
 
@@ -90,12 +90,33 @@
 - [x] 设计规范文档
 - [x] 规范审阅通过
 - [x] 实施计划创建
+- [x] 安装 Drizzle ORM 和 better-sqlite3 依赖
+- [x] 创建数据库配置文件（database.config.ts）
+- [x] 创建 Drizzle schema 定义（schema.ts）
+- [x] 创建数据库连接（index.ts）
+- [x] 创建迁移配置（drizzle.config.ts）
+- [x] 创建迁移脚本（migrate.ts）
+- [x] 创建初始化脚本（init.ts）
+- [x] 生成数据库迁移文件
+- [x] 验证数据库 CRUD 功能
+- [x] 创建错误类型定义（errors.ts）
+- [x] 创建 Repository 层实现
+- [x] 验证 Repository 层功能
+- [x] 创建 Service 层实现
+- [x] 验证 Service 层功能
+- [x] 创建 API 路由实现
+- [x] 验证 API 端点功能
+- [x] 创建数据迁移脚本
+- [x] 验证数据迁移功能
+- [x] 更新 .env.example 文件
+- [x] 更新 package.json 脚本
+- [x] 更新 .gitignore 文件
 
 ---
 
 # 8. 当前进行中（In Progress）
 
-- 安装依赖和创建配置文件
+- 完成最终验证并提交所有更改
 
 ---
 
@@ -114,7 +135,7 @@
 
 # 11. 风险（Risks）
 
-- better-sqlite3 需要原生编译，可能在某些环境有问题
+- ~~better-sqlite3 需要原生编译，可能在某些环境有问题~~（已解决：使用 bun:sqlite）
 - 数据库文件路径需要正确配置，避免权限问题
 - 现有 JSON 数据迁移可能丢失部分元数据
 
@@ -154,6 +175,18 @@
 - 完成设计规范文档
 - 通过规范审阅
 - 创建实施计划
+- 安装 Drizzle ORM 和 better-sqlite3 依赖
+- 创建数据库配置、schema、连接、迁移等文件
+- 生成数据库迁移文件
+- 验证数据库 CRUD 功能
+- 解决 better-sqlite3 在 Bun 中不支持的问题，改用 bun:sqlite
+- 创建错误类型定义
+- 创建 Repository 层实现并验证
+- 创建 Service 层实现并验证
+- 创建 API 路由实现并验证
+- 解决 Next.js 服务器兼容性问题，使用 better-sqlite3
+- 创建数据迁移脚本并验证
+- 更新 .env.example、package.json、.gitignore 文件
 
 ---
 
@@ -187,16 +220,9 @@
 - state.md
 
 然后：
-1. 安装 Drizzle ORM 和 better-sqlite3 依赖
-2. 创建数据库配置文件
-3. 创建 Drizzle schema 定义
-4. 生成并执行数据库迁移
-5. 创建 Repository 层
-6. 创建 Service 层
-7. 创建 API 路由
-8. 创建数据迁移脚本
-9. 验证所有功能
-10. 更新 state.md
+1. 提交所有更改到 git
+2. 更新 state.md 为完成状态
+3. 输出完成摘要
 
 禁止：
 - 大规模重构
