@@ -2,8 +2,8 @@
 
 ## 项目当前状态
 
-- 当前阶段：Phase 1 - 基础架构搭建（已完成）
-- 当前目标：Phase 1 已完成，准备进入 Phase 2
+- 当前阶段：Phase 2 - 模板管理模块（已完成）
+- 当前目标：Phase 2 已完成，准备进入 Phase 3
 - 当前负责人：AI Agent
 - 最后更新时间：2026-05-24
 
@@ -60,17 +60,26 @@ Phase 1：基础架构搭建（已完成）
 - 创建 dashboard 页面
 - 根页面重定向到 `/dashboard`
 
-Phase 2：模板管理模块（待开始）
-- 创建模板列表页面
-- 实现模板搜索、筛选功能
-- 实现模板批量操作
-- 创建模板卡片组件
+Phase 2：模板管理模块（已完成）
+- 创建模板管理模块结构（`src/modules/templates/`）
+- 创建模板 API 客户端
+- 创建 useTemplates hook
+- 创建 TemplateCard 组件
+- 创建模板列表页面（`/templates`）
+- 实现搜索、筛选功能
+- 实现批量操作
+
+Phase 3：表单编辑器模块（待开始）
+- 提取 FormViewer 为共享组件
+- 创建 FormEditor 组件
+- 创建模板新建/编辑页面
+- 集成 AI 交互
 
 ---
 
 # 5. 当前最小可验证步骤（Next Smallest Valid Step）
 
-Phase 1 已完成。下一步：创建模板列表页面（Phase 2）。
+Phase 2 已完成。下一步：提取 FormViewer 为共享组件（Phase 3）。
 
 ---
 
@@ -106,6 +115,15 @@ Phase 1 已完成。下一步：创建模板列表页面（Phase 2）。
   - [x] 创建 Dashboard 页面
   - [x] 更新根页面重定向到 `/dashboard`
   - [x] 验证所有页面可正常访问
+- [x] Phase 2：模板管理模块
+  - [x] 创建模板管理模块结构（`src/modules/templates/`）
+  - [x] 创建模板 API 客户端
+  - [x] 创建 useTemplates hook
+  - [x] 创建 TemplateCard 组件
+  - [x] 创建模板列表页面（`/templates`）
+  - [x] 实现搜索、筛选功能
+  - [x] 实现批量操作
+  - [x] 验证页面功能
 
 ---
 
@@ -164,6 +182,13 @@ Phase 1 已完成。下一步：创建模板列表页面（Phase 2）。
 
 ## 2026-05-24
 
+- 完成 Phase 2 模板管理模块
+- 创建模板管理模块结构（`src/modules/templates/`）
+- 创建模板 API 客户端、useTemplates hook、TemplateCard 组件
+- 创建模板列表页面（`/templates`）
+- 实现搜索、筛选、批量操作功能
+- 验证页面功能正常
+
 - 完成 Phase 1 基础架构搭建
 - 安装 shadcn/ui 组件（button、input、card、tabs、badge、sidebar 等）
 - 创建 AppSidebar 组件（`src/components/layout/AppSidebar.tsx`）
@@ -182,7 +207,6 @@ Phase 1 已完成。下一步：创建模板列表页面（Phase 2）。
 
 # 16. 下一阶段候选目标（Candidate Next Steps）
 
-- Phase 2：模板管理模块（列表、搜索、筛选、批量操作）
 - Phase 3：表单编辑器模块（FormViewer 提取、FormEditor、AI 交互）
 - Phase 4：模板详情视图（预览、导入）
 - Phase 5：Creator 迁移
